@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>FraudLens</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 340px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      background: #f3f4f6;
+      color: #111827;
+    }
+
+    header {
+      background: #1e293b;
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    header .logo {
+      font-size: 18px;
+    }
+
+    .form-section {
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid #e5e7eb;
+      background: #fff;
+    }
+
+    .form-section label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+    }
+
+    #url-input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #111827;
+      outline: none;
+      background: #fff;
+    }
+
+    #url-input:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 3px rgba(99,102,241,0.18);
+    }
+
+    #analyze-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 10px;
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #analyze-btn:hover { background: #4f46e5; }
+    #analyze-btn:disabled { background: #a5b4fc; cursor: not-allowed; }
+
+    #result {
+      display: none;
+      padding: 12px 14px 14px;
+    }
+
+    .score-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 1px 1px rgba(0,0,0,0.03);
+    }
+
+    .score-num {
+      font-size: 42px;
+      font-weight: 800;
+      line-height: 1;
+      color: #111827;
+    }
+
+    .score-denom {
+      font-size: 16px;
+      color: #9ca3af;
+      align-self: flex-end;
+      padding-bottom: 6px;
+    }
+
+    .risk-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      align-self: flex-start;
+      margin-top: 6px;
+    }
+
+    .signals-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin: 2px 0 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    table tr:nth-child(even) { background: #f9fafb; }
+
+    table td {
+      padding: 8px 10px;
+    }
+
+    table td:last-child {
+      text-align: right;
+      font-weight: 700;
+      color: #374151;
+      width: 64px;
+    }
+
+    .explanation {
+      margin-top: 10px;
+      font-style: italic;
+      font-size: 13px;
+      color: #4b5563;
+      line-height: 1.5;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    #error-msg {
+      display: none;
+      margin: 12px 14px 14px;
+      padding: 10px 12px;
+      color: #6b7280;
+      font-size: 13px;
+      text-align: center;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+    }
+
+    .spinner {
+      display: none;
+      text-align: center;
+      margin: 10px 14px 0;
+      padding: 10px 12px;
+      color: #6b7280;
+      font-size: 12px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <span class="logo">🔍</span>
+    <h1>FraudLens</h1>
+  </header>
+
+  <div class="form-section">
+    <label for="url-input">URL à analyser</label>
+    <input type="text" id="url-input" placeholder="https://example.com" spellcheck="false">
+    <button id="analyze-btn">Analyser</button>
+  </div>
+
+  <div class="spinner" id="spinner">Analyse en cours…</div>
+  <div id="error-msg">Service indisponible</div>
+
+  <div id="result">
+    <div class="score-row">
+      <span class="score-num" id="score-num">—</span>
+      <span class="score-denom">/ 100</span>
+      <span class="risk-badge" id="risk-badge"></span>
+    </div>
+    <div class="signals-title">Signaux détaillés</div>
+    <table id="signals-table"></table>
+    <div class="explanation" id="explanation"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
