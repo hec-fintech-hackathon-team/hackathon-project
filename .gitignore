@@ -1,14 +1,20 @@
+# Environment variables (secrets)
+.env
+!.env.example
+*.env.local
+
 # Python
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
+*.pyo
 *.pyd
 .Python
 
 # Virtual environments
-.venv/
 venv/
+.venv/
 env/
 ENV/
 
@@ -18,29 +24,30 @@ dist/
 build/
 *.egg
 
-# Environment variables (secrets)
-.env
-!.env.example
+# Testing & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+*.xml
+*.log
 
-# Qdrant Docker volume
-qdrant_data/
-
-# IDE
+# IDEs
 .idea/
 .vscode/
 *.swp
 *.swo
 *~
 
-# Testing & coverage
-.pytest_cache/
-.coverage
-htmlcov/
-*.log
-
 # OS
 .DS_Store
 Thumbs.db
+
+# Data (hashes generated at runtime)
+data/phishing_url_hashes.txt
+
+# Qdrant storage
+qdrant_data/
+qdrant_storage/
 
 # Project tooling
 .claude/settings.local.json

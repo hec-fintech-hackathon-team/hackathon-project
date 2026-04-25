@@ -4,31 +4,31 @@ uvicorn[standard]>=0.27.0
 pydantic>=2.5.0
 
 # HTTP client
-httpx>=0.26.0
+httpx>=0.27.0
 
 # Text extraction
-trafilatura>=1.6.0
+trafilatura>=1.9.0
 
 # Embeddings
-sentence-transformers>=2.2.0
+sentence-transformers>=3.0.0
 
 # Vector store
-qdrant-client>=1.7.0
+qdrant-client>=1.9.0
 
 # WHOIS and domain
 python-whois>=0.8.0
-tldextract>=5.1.0
+tldextract>=5.0.0
 
-# Fuzzy hashing (optional - falls back to SequenceMatcher)
-tlsh>=4.5.0
+# Fuzzy hashing (falls back to Levenshtein if not installed)
+tlsh-python>=0.7.0
 
 # LLM
 mistralai>=0.1.0
+
+# Environment
+python-dotenv>=1.0.0
 
 # Testing
 pytest>=7.4.0
 pytest-asyncio>=0.23.0
 respx>=0.20.0
-
-# Environment
-python-dotenv>=1.0.0
