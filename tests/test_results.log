@@ -1,0 +1,52 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.0.3, pluggy-1.6.0 -- C:\Program Files\Python312\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\aimen\HEC
+configfile: pytest.ini
+plugins: anyio-4.12.0, asyncio-1.3.0, respx-0.23.1
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 41 items
+
+tests/test_api.py::TestHealthEndpoint::test_health_returns_ok PASSED     [  2%]
+tests/test_api.py::TestAnalyzeEndpoint::test_analyze_valid_url_returns_response PASSED [  4%]
+tests/test_api.py::TestAnalyzeEndpoint::test_analyze_invalid_url_returns_422 PASSED [  7%]
+tests/test_api.py::TestAnalyzeEndpoint::test_analyze_missing_url_returns_422 PASSED [  9%]
+tests/test_api.py::TestAnalyzeEndpoint::test_analyze_high_risk_url PASSED [ 12%]
+tests/test_api.py::TestAnalyzeEndpoint::test_analyze_low_risk_url PASSED [ 14%]
+tests/test_api.py::TestAnalyzeEndpoint::test_analyze_returns_all_signal_keys PASSED [ 17%]
+tests/test_api.py::TestAnalyzeEndpoint::test_analyze_returns_french_explanation PASSED [ 19%]
+tests/test_api.py::TestCORS::test_cors_headers_present PASSED            [ 21%]
+tests/test_api.py::TestResponseSchema::test_response_matches_pydantic_model PASSED [ 24%]
+tests/test_score_fusion.py::TestScoreFusion::test_all_signals_zero_returns_zero_score PASSED [ 26%]
+tests/test_score_fusion.py::TestScoreFusion::test_all_signals_one_returns_max_score PASSED [ 29%]
+tests/test_score_fusion.py::TestScoreFusion::test_medium_signals_returns_medium_score PASSED [ 31%]
+tests/test_score_fusion.py::TestScoreFusion::test_weights_sum_to_one PASSED [ 34%]
+tests/test_score_fusion.py::TestScoreFusion::test_custom_weights_are_normalized PASSED [ 36%]
+tests/test_score_fusion.py::TestScoreFusion::test_risk_level_boundaries PASSED [ 39%]
+tests/test_score_fusion.py::TestScoreFusion::test_signals_dict_has_all_keys PASSED [ 41%]
+tests/test_score_fusion.py::TestScoreFusion::test_signal_values_are_floats PASSED [ 43%]
+tests/test_signals.py::TestDomainAgeSignal::test_new_domain_returns_high_score PASSED [ 46%]
+tests/test_signals.py::TestDomainAgeSignal::test_medium_domain_returns_medium_score PASSED [ 48%]
+tests/test_signals.py::TestDomainAgeSignal::test_older_domain_returns_low_score PASSED [ 51%]
+tests/test_signals.py::TestDomainAgeSignal::test_established_domain_returns_zero PASSED [ 53%]
+tests/test_signals.py::TestDomainAgeSignal::test_whois_failure_returns_default PASSED [ 56%]
+tests/test_signals.py::TestWhoisRiskSignal::test_high_risk_registrar_returns_high_score PASSED [ 58%]
+tests/test_signals.py::TestWhoisRiskSignal::test_trusted_registrar_returns_zero PASSED [ 60%]
+tests/test_signals.py::TestWhoisRiskSignal::test_unknown_registrar_returns_default PASSED [ 63%]
+tests/test_signals.py::TestWhoisRiskSignal::test_uses_cache_when_available PASSED [ 65%]
+tests/test_signals.py::TestTlsSignal::test_new_cert_returns_high_score PASSED [ 68%]
+tests/test_signals.py::TestTlsSignal::test_medium_cert_returns_medium_score PASSED [ 70%]
+tests/test_signals.py::TestTlsSignal::test_old_cert_returns_zero PASSED  [ 73%]
+tests/test_signals.py::TestTlsSignal::test_ssl_failure_returns_default PASSED [ 75%]
+tests/test_signals.py::TestFuzzyHashSignal::test_empty_corpus_returns_zero PASSED [ 78%]
+tests/test_signals.py::TestFuzzyHashSignal::test_matching_url_returns_high_score PASSED [ 80%]
+tests/test_signals.py::TestRedirectsSignal::test_no_redirects_returns_zero PASSED [ 82%]
+tests/test_signals.py::TestRedirectsSignal::test_one_redirect_returns_low_score PASSED [ 85%]
+tests/test_signals.py::TestRedirectsSignal::test_many_redirects_returns_high_score PASSED [ 87%]
+tests/test_signals.py::TestRedirectsSignal::test_timeout_returns_zero PASSED [ 90%]
+tests/test_signals.py::TestDomainEntropySignal::test_short_domain_returns_zero PASSED [ 92%]
+tests/test_signals.py::TestDomainEntropySignal::test_normal_domain_returns_low_score PASSED [ 95%]
+tests/test_signals.py::TestDomainEntropySignal::test_high_entropy_domain_returns_high_score PASSED [ 97%]
+tests/test_signals.py::TestDomainEntropySignal::test_long_domain_adds_penalty PASSED [100%]
+
+============================= 41 passed in 2.55s ==============================
