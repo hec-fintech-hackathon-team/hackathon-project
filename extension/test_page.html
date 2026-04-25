@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Test — Paiement sécurisé</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 60px auto; padding: 0 20px; color: #111; }
+    h1 { font-size: 22px; margin-bottom: 4px; }
+    p  { color: #6b7280; font-size: 14px; margin-bottom: 24px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #374151; }
+    input { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px;
+            font-size: 14px; margin-bottom: 16px; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; background: #6366f1; color: #fff; border: none;
+             border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .note { margin-top: 20px; font-size: 12px; color: #9ca3af; text-align: center; }
+  </style>
+</head>
+<body>
+  <h1>Paiement sécurisé</h1>
+  <p>Page de test — le contenu de la carte est fictif.</p>
+
+  <form action="/checkout" method="post">
+    <label>Numéro de carte</label>
+    <!-- This input triggers the FraudLens content.js banner -->
+    <input type="text" name="card_number" autocomplete="cc-number" placeholder="4242 4242 4242 4242">
+
+    <label>Titulaire</label>
+    <input type="text" name="card_holder" placeholder="Jean Dupont">
+
+    <label>Date d'expiration</label>
+    <input type="text" name="card_expiry" autocomplete="cc-exp" placeholder="MM/AA">
+
+    <label>CVV</label>
+    <input type="text" name="card_cvv" autocomplete="cc-csc" placeholder="123">
+
+    <button type="submit">Payer 49,99 €</button>
+  </form>
+
+  <p class="note">
+    Ouvrez ce fichier dans Chrome avec l'extension FraudLens chargée.<br>
+    Le bandeau rouge doit apparaître dans les 2 secondes.
+  </p>
+</body>
+</html>
