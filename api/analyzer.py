@@ -76,7 +76,10 @@ async def analyze(url: str, semantic_score: float | None = None) -> dict[str, An
         Dict with url, risk_score, risk_level, signals (without explanation)
     """
     # Pre-compute WHOIS once to warm the cache shared between domain_age and whois_risk
-    domain_age_score = await domain_age.score(url)
+    try:
+        domain_age_score = await domain_age.score(url)
+    except Exception:
+        domain_age_score = 0.5
     whois_cache = domain_age.get_cache()
     ctx = {"whois_cache": whois_cache}
 

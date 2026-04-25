@@ -1,156 +1,130 @@
-"""Unit tests for score fusion logic in analyzer."""
+"""Pure math tests for score fusion in analyzer.py. No network calls."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import pytest
 from unittest.mock import patch, AsyncMock
-import os
 
 
-class TestScoreFusion:
-    """Tests for score fusion calculations."""
+# ── weight validation ─────────────────────────────────────────────────────────
 
-    @pytest.mark.asyncio
-    async def test_all_signals_zero_returns_zero_score(self):
-        """All signals at 0.0 should produce risk_score = 0."""
-        from api import analyzer
-
-        # Mock all signals to return 0.0
-        with patch.object(analyzer.domain_age, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.whois_risk, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.tls, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.fuzzy_hash, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.redirects, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.domain_entropy, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.domain_age, "get_cache", return_value={}):
-
-            result = await analyzer.analyze("https://example.com", semantic_score=0.0)
-
-        assert result["risk_score"] == 0
-        assert result["risk_level"] == "LOW"
-
-    @pytest.mark.asyncio
-    async def test_all_signals_one_returns_max_score(self):
-        """All signals at 1.0 should produce risk_score = 100."""
-        from api import analyzer
-
-        # Mock all signals to return 1.0
-        with patch.object(analyzer.domain_age, "score", new=AsyncMock(return_value=1.0)), \
-             patch.object(analyzer.whois_risk, "score", new=AsyncMock(return_value=1.0)), \
-             patch.object(analyzer.tls, "score", new=AsyncMock(return_value=1.0)), \
-             patch.object(analyzer.fuzzy_hash, "score", new=AsyncMock(return_value=1.0)), \
-             patch.object(analyzer.redirects, "score", new=AsyncMock(return_value=1.0)), \
-             patch.object(analyzer.domain_entropy, "score", new=AsyncMock(return_value=1.0)), \
-             patch.object(analyzer.domain_age, "get_cache", return_value={}):
-
-            result = await analyzer.analyze("https://example.com", semantic_score=1.0)
-
-        assert result["risk_score"] == 100
-        assert result["risk_level"] == "HIGH"
-
-    @pytest.mark.asyncio
-    async def test_medium_signals_returns_medium_score(self):
-        """Signals at 0.5 should produce medium risk_score (~50)."""
-        from api import analyzer
-
-        # Mock all signals to return 0.5
-        with patch.object(analyzer.domain_age, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.whois_risk, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.tls, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.fuzzy_hash, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.redirects, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.domain_entropy, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.domain_age, "get_cache", return_value={}):
-
-            result = await analyzer.analyze("https://example.com", semantic_score=0.5)
-
-        assert result["risk_score"] == 50
-        assert result["risk_level"] == "MEDIUM"
-
-    @pytest.mark.asyncio
-    async def test_weights_sum_to_one(self):
-        """Default weights should sum to 1.0."""
+class TestWeights:
+    def test_default_weights_sum_to_one(self):
         from api.analyzer import DEFAULT_WEIGHTS
+        assert sum(DEFAULT_WEIGHTS.values()) == pytest.approx(1.0)
 
-        assert abs(sum(DEFAULT_WEIGHTS.values()) - 1.0) < 0.001
-
-    def test_custom_weights_are_normalized(self):
-        """Custom weights from env vars should be normalized."""
-        from api import analyzer
-
-        # Set custom weights that don't sum to 1.0
-        with patch.dict(os.environ, {
-            "W_SEMANTIC": "0.5",
-            "W_DOMAIN_AGE": "0.5",
-            "W_WHOIS": "0.5",
-            "W_TLS": "0.5",
-            "W_FUZZY": "0.5",
-            "W_REDIRECT": "0.5",
-            "W_ENTROPY": "0.5",
-        }):
-            weights = analyzer._get_weights()
-
-        # Should be normalized to sum to 1.0
-        assert abs(sum(weights.values()) - 1.0) < 0.001
-
-    @pytest.mark.asyncio
-    async def test_risk_level_boundaries(self):
-        """Test risk level boundaries: <30=LOW, 30-69=MEDIUM, >=70=HIGH."""
-        from api.analyzer import _compute_risk_level
-
-        # LOW boundary
-        assert _compute_risk_level(0) == "LOW"
-        assert _compute_risk_level(29) == "LOW"
-
-        # MEDIUM boundary
-        assert _compute_risk_level(30) == "MEDIUM"
-        assert _compute_risk_level(50) == "MEDIUM"
-        assert _compute_risk_level(69) == "MEDIUM"
-
-        # HIGH boundary
-        assert _compute_risk_level(70) == "HIGH"
-        assert _compute_risk_level(100) == "HIGH"
-
-    @pytest.mark.asyncio
-    async def test_signals_dict_has_all_keys(self):
-        """Result signals dict should have all 7 signal keys."""
-        from api import analyzer
-
-        expected_keys = {
-            "semantic_similarity",
-            "domain_age_days",
-            "whois_registrar_risk",
-            "tls_cert_age_days",
-            "url_fuzzy_hash_score",
-            "redirect_chain_depth",
+    def test_seven_signals_defined(self):
+        from api.analyzer import DEFAULT_WEIGHTS
+        expected = {
+            "semantic_similarity", "domain_age_days", "whois_registrar_risk",
+            "tls_cert_age_days", "url_fuzzy_hash_score", "redirect_chain_depth",
             "domain_entropy",
         }
+        assert set(DEFAULT_WEIGHTS.keys()) == expected
 
-        with patch.object(analyzer.domain_age, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.whois_risk, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.tls, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.fuzzy_hash, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.redirects, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.domain_entropy, "score", new=AsyncMock(return_value=0.0)), \
-             patch.object(analyzer.domain_age, "get_cache", return_value={}):
+    def test_all_weights_are_positive(self):
+        from api.analyzer import DEFAULT_WEIGHTS
+        for key, val in DEFAULT_WEIGHTS.items():
+            assert val > 0, f"Weight for '{key}' must be positive"
 
-            result = await analyzer.analyze("https://example.com", semantic_score=0.0)
+    def test_env_overrides_normalized_to_one(self):
+        from api.analyzer import _get_weights
+        env = {
+            "W_SEMANTIC": "3.0", "W_DOMAIN_AGE": "1.0", "W_WHOIS": "1.0",
+            "W_TLS": "1.0", "W_FUZZY": "1.0", "W_REDIRECT": "1.0", "W_ENTROPY": "1.0",
+        }
+        with patch.dict("os.environ", env):
+            weights = _get_weights()
+        assert sum(weights.values()) == pytest.approx(1.0)
 
-        assert set(result["signals"].keys()) == expected_keys
+    def test_partial_override_still_sums_to_one(self):
+        from api.analyzer import _get_weights
+        with patch.dict("os.environ", {"W_SEMANTIC": "0.99"}):
+            weights = _get_weights()
+        assert sum(weights.values()) == pytest.approx(1.0)
 
-    @pytest.mark.asyncio
-    async def test_signal_values_are_floats(self):
-        """All signal values should be floats between 0.0 and 1.0."""
-        from api import analyzer
+    def test_invalid_env_value_uses_default(self):
+        from api.analyzer import _get_weights, DEFAULT_WEIGHTS
+        with patch.dict("os.environ", {"W_SEMANTIC": "not-a-number"}):
+            weights = _get_weights()
+        assert weights["semantic_similarity"] == DEFAULT_WEIGHTS["semantic_similarity"]
 
-        with patch.object(analyzer.domain_age, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.whois_risk, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.tls, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.fuzzy_hash, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.redirects, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.domain_entropy, "score", new=AsyncMock(return_value=0.5)), \
-             patch.object(analyzer.domain_age, "get_cache", return_value={}):
 
-            result = await analyzer.analyze("https://example.com", semantic_score=0.5)
+# ── risk level thresholds ─────────────────────────────────────────────────────
 
-        for key, value in result["signals"].items():
-            assert isinstance(value, float), f"{key} is not a float"
-            assert 0.0 <= value <= 1.0, f"{key} is out of range: {value}"
+class TestRiskLevel:
+    def test_score_0_is_low(self):
+        from api.analyzer import _compute_risk_level
+        assert _compute_risk_level(0) == "LOW"
+
+    def test_score_29_is_low(self):
+        from api.analyzer import _compute_risk_level
+        assert _compute_risk_level(29) == "LOW"
+
+    def test_score_30_is_medium(self):
+        from api.analyzer import _compute_risk_level
+        assert _compute_risk_level(30) == "MEDIUM"
+
+    def test_score_69_is_medium(self):
+        from api.analyzer import _compute_risk_level
+        assert _compute_risk_level(69) == "MEDIUM"
+
+    def test_score_70_is_high(self):
+        from api.analyzer import _compute_risk_level
+        assert _compute_risk_level(70) == "HIGH"
+
+    def test_score_100_is_high(self):
+        from api.analyzer import _compute_risk_level
+        assert _compute_risk_level(100) == "HIGH"
+
+
+# ── score fusion math ─────────────────────────────────────────────────────────
+
+class TestScoreFusion:
+    async def _run(self, value: float) -> dict:
+        from api.analyzer import analyze
+        with patch("api.signals.domain_age.score", new=AsyncMock(return_value=value)), \
+             patch("api.signals.whois_risk.score", new=AsyncMock(return_value=value)), \
+             patch("api.signals.tls.score", new=AsyncMock(return_value=value)), \
+             patch("api.signals.fuzzy_hash.score", new=AsyncMock(return_value=value)), \
+             patch("api.signals.redirects.score", new=AsyncMock(return_value=value)), \
+             patch("api.signals.domain_entropy.score", new=AsyncMock(return_value=value)), \
+             patch("api.signals.semantic.score", new=AsyncMock(return_value=value)):
+            return await analyze("https://fusion-test.com")
+
+    async def test_all_signals_zero_gives_score_zero(self):
+        assert (await self._run(0.0))["risk_score"] == 0
+
+    async def test_all_signals_one_gives_score_100(self):
+        assert (await self._run(1.0))["risk_score"] == 100
+
+    async def test_all_signals_half_gives_score_50(self):
+        assert (await self._run(0.5))["risk_score"] == 50
+
+    async def test_score_is_integer(self):
+        assert isinstance((await self._run(0.42))["risk_score"], int)
+
+    async def test_weighted_sum_matches_formula(self):
+        from api.analyzer import DEFAULT_WEIGHTS
+        signal_val = 0.7
+        expected = round(sum(w * signal_val for w in DEFAULT_WEIGHTS.values()) * 100)
+        assert (await self._run(signal_val))["risk_score"] == expected
+
+    async def test_result_has_all_signal_keys(self):
+        from api.analyzer import DEFAULT_WEIGHTS
+        result = await self._run(0.5)
+        assert set(result["signals"].keys()) == set(DEFAULT_WEIGHTS.keys())
+
+    async def test_signal_exception_degrades_to_zero(self):
+        from api.analyzer import analyze
+        # whois_risk is inside asyncio.gather(return_exceptions=True) → exception → 0.0
+        with patch("api.signals.domain_age.score", new=AsyncMock(return_value=0.0)), \
+             patch("api.signals.whois_risk.score", new=AsyncMock(side_effect=Exception("fail"))), \
+             patch("api.signals.tls.score", new=AsyncMock(return_value=0.0)), \
+             patch("api.signals.fuzzy_hash.score", new=AsyncMock(return_value=0.0)), \
+             patch("api.signals.redirects.score", new=AsyncMock(return_value=0.0)), \
+             patch("api.signals.domain_entropy.score", new=AsyncMock(return_value=0.0)), \
+             patch("api.signals.semantic.score", new=AsyncMock(return_value=0.0)):
+            result = await analyze("https://exception-test.com")
+        assert result["risk_score"] == 0

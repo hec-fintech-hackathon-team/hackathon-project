@@ -15,17 +15,18 @@ _corpus: list[str] = []
 _corpus_loaded = False
 
 
+_HASH_FILE = Path(__file__).parent.parent.parent / "data" / "phishing_url_hashes.txt"
+
+
 def _load_corpus() -> None:
-    """Load phishing URL hashes from file."""
     global _corpus, _corpus_loaded
 
     if _corpus_loaded:
         return
 
-    corpus_path = Path("data/phishing_url_hashes.txt")
-    if corpus_path.exists():
+    if _HASH_FILE.exists():
         try:
-            with open(corpus_path, "r", encoding="utf-8") as f:
+            with open(_HASH_FILE, "r", encoding="utf-8") as f:
                 _corpus = [line.strip() for line in f if line.strip()]
         except Exception:
             _corpus = []
@@ -47,8 +48,7 @@ async def score(url: str, **ctx) -> float:
             return 0.0
 
         if TLSH_AVAILABLE:
-            # Use tlsh for fuzzy hashing
-            url_hash = tlsh.hash(url.encode())
+            url_hash = tlsh.hexdigest(url.encode())
             if not url_hash:
                 return 0.0
 

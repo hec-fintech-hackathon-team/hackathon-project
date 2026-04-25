@@ -18,12 +18,10 @@ async def lifespan(app: FastAPI):
     # Try to initialize vector store if available (Track B)
     try:
         from . import vector_store
-        await vector_store.ensure_collection()
+        vector_store.ensure_collection()
     except ImportError:
-        # vector_store not available yet (Track B)
         pass
     except Exception:
-        # Log but continue - semantic signal will return 0.0
         pass
 
     yield
@@ -103,10 +101,9 @@ async def health_check() -> dict:
 
     try:
         from . import vector_store
-        corpus_size = await vector_store.count()
+        corpus_size = vector_store.count()
         qdrant_status = "ok"
     except ImportError:
-        # vector_store not available yet (Track B)
         qdrant_status = "not_configured"
     except Exception:
         qdrant_status = "error"

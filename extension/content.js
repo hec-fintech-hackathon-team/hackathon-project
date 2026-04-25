@@ -78,9 +78,9 @@
 
       var BG = { LOW: '#22c55e', MEDIUM: '#f59e0b', HIGH: '#ef4444' };
       var LABEL = {
-        LOW:    'Site vérifié — risque faible',
-        MEDIUM: "Risque modéré — vérifiez l’URL",
-        HIGH:   'Site suspect'
+        LOW:    ‘✓ Site vérifié — risque faible’,
+        MEDIUM: "⚠ Risque modéré — vérifiez l’URL",
+        HIGH:   ‘✗ Site suspect’
       };
 
       var banner = document.createElement('div');
