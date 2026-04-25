@@ -1,5 +1,6 @@
 """Domain age signal - checks how old the domain is via WHOIS."""
 
+import asyncio
 from datetime import datetime, timezone
 from typing import Any
 
@@ -29,12 +30,10 @@ async def score(url: str, **ctx) -> float:
         extracted = tldextract.extract(url)
         domain = f"{extracted.domain}.{extracted.suffix}"
 
-        # Check cache first
         if domain in _cache:
             whois_data = _cache[domain]
         else:
-            # Query WHOIS and cache result
-            whois_data = whois.whois(domain)
+            whois_data = await asyncio.to_thread(whois.whois, domain)
             _cache[domain] = whois_data
 
         if not whois_data or not whois_data.creation_date:

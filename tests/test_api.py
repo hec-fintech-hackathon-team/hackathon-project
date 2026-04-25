@@ -4,9 +4,6 @@ import pytest
 from unittest.mock import patch, AsyncMock
 from fastapi.testclient import TestClient
 
-import respx
-from httpx import Response
-
 
 @pytest.fixture
 def client():

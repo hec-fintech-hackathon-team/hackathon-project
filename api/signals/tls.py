@@ -1,5 +1,6 @@
 """TLS certificate age signal - checks how old the SSL certificate is."""
 
+import asyncio
 import ssl
 import socket
 from datetime import datetime, timezone
@@ -23,12 +24,13 @@ async def score(url: str, **ctx) -> float:
         if not hostname:
             return 0.5
 
-        # Create SSL context and connect
-        context = ssl.create_default_context()
+        def _get_cert() -> dict:
+            context = ssl.create_default_context()
+            with socket.create_connection((hostname, port), timeout=3) as sock:
+                with context.wrap_socket(sock, server_hostname=hostname) as ssock:
+                    return ssock.getpeercert()
 
-        with socket.create_connection((hostname, port), timeout=3) as sock:
-            with context.wrap_socket(sock, server_hostname=hostname) as ssock:
-                cert = ssock.getpeercert()
+        cert = await asyncio.to_thread(_get_cert)
 
         if not cert or "notBefore" not in cert:
             return 0.5

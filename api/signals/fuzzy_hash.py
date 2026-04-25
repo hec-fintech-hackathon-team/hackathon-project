@@ -25,7 +25,7 @@ def _load_corpus() -> None:
     corpus_path = Path("data/phishing_url_hashes.txt")
     if corpus_path.exists():
         try:
-            with open(corpus_path, "r") as f:
+            with open(corpus_path, "r", encoding="utf-8") as f:
                 _corpus = [line.strip() for line in f if line.strip()]
         except Exception:
             _corpus = []

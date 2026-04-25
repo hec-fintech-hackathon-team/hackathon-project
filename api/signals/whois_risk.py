@@ -1,5 +1,7 @@
 """WHOIS registrar risk signal - checks if registrar is high-risk."""
 
+import asyncio
+
 import tldextract
 import whois
 
@@ -30,8 +32,7 @@ async def score(url: str, **ctx) -> float:
         whois_data = whois_cache.get(domain)
 
         if not whois_data:
-            # Query WHOIS directly if not in cache
-            whois_data = whois.whois(domain)
+            whois_data = await asyncio.to_thread(whois.whois, domain)
 
         if not whois_data or not whois_data.registrar:
             return 0.5

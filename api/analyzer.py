@@ -37,7 +37,7 @@ def _get_weights() -> dict[str, float]:
     has_overrides = False
     for signal, env_var in WEIGHT_ENV_VARS.items():
         value = os.environ.get(env_var)
-        if value:
+        if value is not None and value != "":
             try:
                 weights[signal] = float(value)
                 has_overrides = True
@@ -75,18 +75,14 @@ async def analyze(url: str, semantic_score: float | None = None) -> dict[str, An
     Returns:
         Dict with url, risk_score, risk_level, signals (without explanation)
     """
-    # Pre-compute WHOIS for caching (shared between domain_age and whois_risk)
-    # domain_age will cache it, whois_risk will read from ctx
-    await domain_age.score(url)
+    # Pre-compute WHOIS once to warm the cache shared between domain_age and whois_risk
+    domain_age_score = await domain_age.score(url)
     whois_cache = domain_age.get_cache()
-
-    # Context for signals that need shared data
     ctx = {"whois_cache": whois_cache}
 
-    # Run all signals concurrently
+    # Run remaining signals concurrently
     results = await asyncio.gather(
         _get_semantic_score(url, semantic_score),
-        domain_age.score(url, **ctx),
         whois_risk.score(url, **ctx),
         tls.score(url, **ctx),
         fuzzy_hash.score(url, **ctx),
@@ -95,10 +91,8 @@ async def analyze(url: str, semantic_score: float | None = None) -> dict[str, An
         return_exceptions=True,
     )
 
-    # Map results to signal names, handle exceptions
     signal_names = [
         "semantic_similarity",
-        "domain_age_days",
         "whois_registrar_risk",
         "tls_cert_age_days",
         "url_fuzzy_hash_score",
@@ -106,7 +100,7 @@ async def analyze(url: str, semantic_score: float | None = None) -> dict[str, An
         "domain_entropy",
     ]
 
-    signals = {}
+    signals = {"domain_age_days": float(domain_age_score) if not isinstance(domain_age_score, Exception) else 0.0}
     for name, result in zip(signal_names, results):
         if isinstance(result, Exception):
             signals[name] = 0.0

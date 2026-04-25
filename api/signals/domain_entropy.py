@@ -27,7 +27,7 @@ async def score(url: str, **ctx) -> float:
     Entropy 4.0-4.4: 0.5
     Entropy >= 4.5: 1.0 (DGA-like)
 
-    Long domains (> 30 chars): +0.2 bonus (capped at 1.0)
+    Long domains (> 30 chars): +0.2 penalty (capped at 1.0)
     """
     try:
         extracted = tldextract.extract(url)

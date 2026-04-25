@@ -2,7 +2,6 @@
 
 import pytest
 from unittest.mock import patch, MagicMock, AsyncMock
-from datetime import datetime, timedelta, timezone
 
 import respx
 from httpx import Response

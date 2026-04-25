@@ -1,7 +1,7 @@
 """Pytest configuration and fixtures."""
 
 import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 # Reset module-level caches between tests
 @pytest.fixture(autouse=True)
