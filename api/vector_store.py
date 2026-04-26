@@ -56,13 +56,13 @@ def upsert(url: str, vector: list[float], source: str = "manual") -> None:
 
 def search(vector: list[float], top_k: int = 1) -> list[dict]:
     client = get_client()
-    results = client.search(
+    response = client.query_points(
         collection_name=_COLLECTION,
-        query_vector=vector,
+        query=vector,
         limit=top_k,
         with_payload=True,
     )
-    return [{"score": hit.score, "payload": hit.payload} for hit in results]
+    return [{"score": hit.score, "payload": hit.payload} for hit in response.points]
 
 
 def count() -> int:

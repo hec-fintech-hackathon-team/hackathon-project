@@ -7,6 +7,8 @@ COPY requirements.txt .
 # Install CPU-only torch first (~220 MB) to avoid the default CUDA variant (~2 GB).
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --no-cache-dir -r requirements.txt
+# Install Playwright browsers (Chromium only — ~170 MB)
+RUN python -m playwright install chromium --with-deps 2>/dev/null || true
 COPY api/ ./api/
 COPY data/ ./data/
 COPY extension/ ./extension/

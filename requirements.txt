@@ -28,6 +28,9 @@ aiofiles>=23.0.0
 # Environment
 python-dotenv>=1.0.0
 
+# JS rendering fallback for SPAs (optional — app starts without it)
+playwright>=1.40.0
+
 # Testing
 pytest>=7.4.0
 pytest-asyncio>=0.23.0

@@ -62,11 +62,36 @@ def _heuristic_score(url: str, text: str) -> float:
     return min(score, 1.0)
 
 
+_HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+_PLAYWRIGHT_THRESHOLD = 200  # chars — below this, try JS rendering
+
+
+async def _scrape_with_playwright(url: str) -> str:
+    try:
+        from playwright.async_api import async_playwright  # type: ignore
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(headless=True, args=["--no-sandbox"])
+            page = await browser.new_page()
+            await page.goto(url, wait_until="networkidle", timeout=12000)
+            html = await page.content()
+            await browser.close()
+        return trafilatura.extract(html) or ""
+    except Exception as exc:
+        logging.warning("semantic: playwright failed for %s: %s", url, exc)
+        return ""
+
+
 async def score(url: str, **ctx) -> float:
     try:
-        async with httpx.AsyncClient(timeout=5, follow_redirects=True) as client:
+        async with httpx.AsyncClient(timeout=8, follow_redirects=True, headers=_HEADERS) as client:
             response = await client.get(url)
         text = trafilatura.extract(response.text) or ""
+        logging.debug("semantic: scraped %d chars from %s", len(text), url)
+
+        # SPA fallback: if httpx got too little text, try Playwright
+        if len(text) < _PLAYWRIGHT_THRESHOLD:
+            logging.warning("semantic: text too short (%d chars), trying Playwright for %s", len(text), url)
+            text = await _scrape_with_playwright(url) or text
 
         # Phase 1: vector similarity when corpus is populated
         if len(text) >= 50:
@@ -75,15 +100,17 @@ async def score(url: str, **ctx) -> float:
                 results = vector_store.search(vector, top_k=1)
                 if results:
                     corpus_score = float(results[0]["score"])
+                    logging.debug("semantic: top corpus score=%.4f for %s", corpus_score, url)
                     if corpus_score > 0.0:
                         return corpus_score
             except Exception as exc:
-                logging.debug("vector search skipped: %s", exc)
+                logging.warning("semantic: vector search failed for %s: %s", url, exc)
+        else:
+            logging.warning("semantic: text too short after Playwright (%d chars) for %s", len(text), url)
 
-        # Phase 2: heuristic fallback (always runs when corpus empty)
+        # Phase 2: heuristic fallback
         return _heuristic_score(url, text)
 
     except Exception as exc:
         logging.warning("semantic.score failed for %s: %s", url, exc)
-        # Still attempt URL-path-only heuristic
         return _heuristic_score(url, "")

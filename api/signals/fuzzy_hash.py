@@ -48,8 +48,8 @@ async def score(url: str, **ctx) -> float:
             return 0.0
 
         if TLSH_AVAILABLE:
-            url_hash = tlsh.hexdigest(url.encode())
-            if not url_hash:
+            url_hash = tlsh.hash(url.encode())
+            if not url_hash or url_hash == "TNULL":
                 return 0.0
 
             min_distance = float("inf")

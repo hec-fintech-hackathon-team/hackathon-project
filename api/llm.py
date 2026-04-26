@@ -38,6 +38,44 @@ def _fallback_explanation(risk_score: int, signals: dict[str, float]) -> str:
     return f"Score de risque {risk_score}/100 — facteurs principaux : {' et '.join(labels)}."
 
 
+async def _call_cerebras(url: str, risk_score: int, signals: dict[str, float]) -> str:
+    api_key = os.environ.get("CEREBRAS_API_KEY")
+    if not api_key:
+        raise ValueError("CEREBRAS_API_KEY not set")
+
+    top_signals = sorted(signals.items(), key=lambda x: x[1], reverse=True)[:3]
+    top_str = ", ".join(f"{SIGNAL_LABELS.get(k, k)} ({v:.2f})" for k, v in top_signals)
+    user_message = f"""URL analysée : {url}
+Score de risque : {risk_score}/100
+Signaux les plus élevés : {top_str}
+Tous les signaux : {json.dumps(signals, indent=2)}"""
+
+    payload = {
+        "model": "llama3.1-8b",
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": user_message},
+        ],
+    }
+
+    async with httpx.AsyncClient() as client:
+        response = await client.post(
+            "https://api.cerebras.ai/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=8.0,
+        )
+        response.raise_for_status()
+        data = response.json()
+        content = data["choices"][0]["message"]["content"]
+        result = json.loads(content)
+        return result.get("explanation", _fallback_explanation(risk_score, signals))
+
+
 async def _call_mistral(url: str, risk_score: int, signals: dict[str, float]) -> str:
     """Call Mistral API to generate explanation."""
     api_key = os.environ.get("MISTRAL_API_KEY")
@@ -128,7 +166,20 @@ async def explain(url: str, risk_score: int, signals: dict[str, float]) -> str:
     if risk_score < 30:
         return _fallback_explanation(risk_score, signals)
 
-    # 1. Try Mistral (3s hard timeout)
+    # 1. Try Cerebras (fast inference, ~300 ms)
+    if os.environ.get("CEREBRAS_API_KEY"):
+        try:
+            log.info("[llm] trying Cerebras for %s (score=%d)", url, risk_score)
+            result = await asyncio.wait_for(
+                _call_cerebras(url, risk_score, signals),
+                timeout=8.0,
+            )
+            log.info("[llm] Cerebras OK")
+            return result
+        except Exception as e:
+            log.warning("[llm] Cerebras failed: %s — trying Mistral", e)
+
+    # 2. Try Mistral (3s hard timeout)
     if os.environ.get("MISTRAL_API_KEY"):
         try:
             log.info("[llm] trying Mistral for %s (score=%d)", url, risk_score)

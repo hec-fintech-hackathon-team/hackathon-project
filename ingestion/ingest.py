@@ -23,8 +23,8 @@ HASH_FILE = DATA_DIR / "phishing_url_hashes.txt"
 def _compute_tlsh(url: str) -> str | None:
     try:
         import tlsh  # type: ignore
-        h = tlsh.hexdigest(url.encode())
-        return h if h else None
+        h = tlsh.hash(url.encode())
+        return h if h and h != "TNULL" else None
     except ImportError:
         return None
 
