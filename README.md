@@ -1,8 +1,8 @@
-# FraudLens
+﻿# FRAID
 
 **Détection de fraude en temps réel sur les sites marchands.**
 
-FraudLens analyse une URL et retourne un score de risque 0–100, une explication en français générée par IA, et une extension Chrome qui intercepte les paiements suspects avant qu'ils ne soient effectués.
+FRAID analyse une URL et retourne un score de risque 0–100, une explication en français générée par IA, et une extension Chrome qui intercepte les paiements suspects avant qu'ils ne soient effectués.
 
 ---
 
@@ -107,7 +107,7 @@ curl http://localhost:8000/health
 2. Activer le **mode développeur** (toggle en haut à droite)
 3. Cliquer **Charger l'extension non empaquetée**
 4. Sélectionner le dossier `extension/`
-5. L'icône FraudLens apparaît dans la barre Chrome
+5. L'icône FRAID apparaît dans la barre Chrome
 
 ---
 
@@ -135,7 +135,7 @@ curl -s -X POST http://localhost:8000/analyze \
 http://localhost:8000/test
 ```
 
-La page contient 6 scénarios de paiement (formulaire carte, bouton checkout, commande, etc.). Cliquer sur un bouton de paiement déclenche l'interception FraudLens.
+La page contient 6 scénarios de paiement (formulaire carte, bouton checkout, commande, etc.). Cliquer sur un bouton de paiement déclenche l'interception FRAID.
 
 ### Test de l'extension sur le web
 

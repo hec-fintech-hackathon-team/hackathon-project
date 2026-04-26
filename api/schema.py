@@ -1,4 +1,4 @@
-"""Pydantic models for FraudLens API."""
+﻿"""Pydantic models for FRAID API."""
 
 from pydantic import BaseModel, HttpUrl
 

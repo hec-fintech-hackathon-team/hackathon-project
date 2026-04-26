@@ -1,4 +1,4 @@
-"""Unit tests for all 7 FraudLens signals. Zero real network calls."""
+﻿"""Unit tests for all 7 FRAID signals. Zero real network calls."""
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent))

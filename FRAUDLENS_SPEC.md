@@ -1,13 +1,13 @@
-# FraudLens — Project Specification (Specs-Driven)
+﻿# FRAID — Project Specification (Specs-Driven)
 
 > **Usage :** Passe ce fichier à Claude Code avec ce prompt d'amorçage :
-> *"Implement the FraudLens project according to this spec. Start with the repo structure and docker-compose, then implement the signal layer files one by one, then the FastAPI main.py and analyzer.py, then the ingestion pipeline, finally the Chrome extension. Ask me before making any architectural decision that deviates from the spec."*
+> *"Implement the FRAID project according to this spec. Start with the repo structure and docker-compose, then implement the signal layer files one by one, then the FastAPI main.py and analyzer.py, then the ingestion pipeline, finally the Chrome extension. Ask me before making any architectural decision that deviates from the spec."*
 
 ---
 
 ## 0. Context & goal
 
-FraudLens is a fraud-detection API that scores a merchant website's risk level in real time. A bank or payment processor calls `POST /analyze` with a URL and gets back a structured JSON with a 0–100 risk score, a per-signal breakdown, and a human-readable LLM explanation in French. A Chrome extension demos the flow visually to end-users during a pitch.
+FRAID is a fraud-detection API that scores a merchant website's risk level in real time. A bank or payment processor calls `POST /analyze` with a URL and gets back a structured JSON with a 0–100 risk score, a per-signal breakdown, and a human-readable LLM explanation in French. A Chrome extension demos the flow visually to end-users during a pitch.
 
 There is **no IBAN input** — scoring is URL-only.
 
@@ -16,7 +16,7 @@ There is **no IBAN input** — scoring is URL-only.
 ## 1. Repository structure
 
 ```
-fraudlens/
+FRAID/
 ├── api/
 │   ├── main.py            # FastAPI app, lifespan, CORS
 │   ├── analyzer.py        # Orchestration: run all signals → fuse → explain
@@ -327,7 +327,7 @@ Target before demo: **50–200 seed entries**.
 ```json
 {
   "manifest_version": 3,
-  "name": "FraudLens",
+  "name": "FRAID",
   "version": "0.1.0",
   "permissions": ["activeTab", "storage"],
   "host_permissions": ["<all_urls>", "http://localhost:8000/*"],
@@ -478,14 +478,14 @@ python ingestion/fetch_feeds.py --limit 100
 # Extension auto-injects the RED banner within ~2 s
 
 # 5. Manual demo via popup
-# Click the FraudLens icon → paste any URL → Analyser
+# Click the FRAID icon → paste any URL → Analyser
 ```
 
 ---
 
 ## 15. Out of scope (v1)
 
-- Authentication / API keys on the FraudLens endpoint
+- Authentication / API keys on the FRAID endpoint
 - Persistent score history / database
 - Multi-language explanations (French only)
 - Real-time feed polling (cron job is manual for now)

@@ -1,4 +1,4 @@
-(function () {
+﻿(function () {
   'use strict';
 
   var API_BASE_URL = 'http://localhost:8000';
@@ -37,7 +37,7 @@
   }
   var BANNER_AUTOHIDE_MS = 8000;
   var CACHE_TTL_MS = 5 * 60 * 1000; // 5 min
-  var CACHE_KEY = 'fraudlens:cache';
+  var CACHE_KEY = 'FRAID:cache';
 
   // ── 1. Detection ─────────────────────────────────────────────────────────
 
@@ -121,7 +121,7 @@
     // Mirror to chrome.storage so the popup can show the latest verdict.
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
       var entry = {};
-      entry['fraudlens:' + origin] = { ts: Date.now(), data: data };
+      entry['FRAID:' + origin] = { ts: Date.now(), data: data };
       try { chrome.storage.local.set(entry); } catch (e) {}
     }
   }
@@ -158,7 +158,7 @@
         // Notify background to update badge + history
         try {
           chrome.runtime.sendMessage({
-            type: 'fraudlens-result',
+            type: 'FRAID-result',
             url: url,
             origin: origin,
             risk_level: data.risk_level,
@@ -187,49 +187,49 @@
   };
 
   function injectStyles() {
-    if (document.getElementById('fraudlens-style')) return;
+    if (document.getElementById('FRAID-style')) return;
     var style = document.createElement('style');
-    style.id = 'fraudlens-style';
+    style.id = 'FRAID-style';
     style.textContent = [
-      ':root{--fraudlens-h:48px}',
-      '#fraudlens-banner *{box-sizing:border-box}',
-      '#fraudlens-banner{position:fixed;top:0;left:0;right:0;height:var(--fraudlens-h);z-index:2147483647;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:0 14px;background:var(--fraudlens-bg,#6b7280);box-shadow:0 8px 20px rgba(0,0,0,.18)}',
-      '#fraudlens-banner .fl-msg{font-weight:600;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '#fraudlens-banner button{appearance:none;color:#fff;cursor:pointer;font:inherit}',
-      '#fraudlens-banner .fl-close{background:transparent;border:none;width:32px;height:32px;font-size:20px;opacity:.95}',
-      '#fraudlens-banner .fl-close:hover{opacity:1}',
+      ':root{--FRAID-h:48px}',
+      '#FRAID-banner *{box-sizing:border-box}',
+      '#FRAID-banner{position:fixed;top:0;left:0;right:0;height:var(--FRAID-h);z-index:2147483647;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:0 14px;background:var(--FRAID-bg,#6b7280);box-shadow:0 8px 20px rgba(0,0,0,.18)}',
+      '#FRAID-banner .fl-msg{font-weight:600;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '#FRAID-banner button{appearance:none;color:#fff;cursor:pointer;font:inherit}',
+      '#FRAID-banner .fl-close{background:transparent;border:none;width:32px;height:32px;font-size:20px;opacity:.95}',
+      '#FRAID-banner .fl-close:hover{opacity:1}',
 
-      '#fraudlens-overlay{position:fixed;inset:0;background:rgba(15,23,42,.65);backdrop-filter:blur(4px);z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}',
-      '#fraudlens-modal{background:#fff;color:#111827;border-radius:16px;max-width:480px;width:100%;box-shadow:0 25px 50px -12px rgba(0,0,0,.4);overflow:hidden;animation:fl-pop .15s ease-out}',
+      '#FRAID-overlay{position:fixed;inset:0;background:rgba(15,23,42,.65);backdrop-filter:blur(4px);z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}',
+      '#FRAID-modal{background:#fff;color:#111827;border-radius:16px;max-width:480px;width:100%;box-shadow:0 25px 50px -12px rgba(0,0,0,.4);overflow:hidden;animation:fl-pop .15s ease-out}',
       '@keyframes fl-pop{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}',
-      '#fraudlens-modal .fl-head{padding:18px 22px;background:#ef4444;color:#fff;display:flex;align-items:center;gap:10px}',
-      '#fraudlens-modal .fl-head .fl-icon{font-size:24px;line-height:1}',
-      '#fraudlens-modal .fl-head h2{margin:0;font-size:18px;font-weight:700}',
-      '#fraudlens-modal .fl-body{padding:18px 22px}',
-      '#fraudlens-modal .fl-score-row{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}',
-      '#fraudlens-modal .fl-score-num{font-size:42px;font-weight:800;color:#ef4444;line-height:1}',
-      '#fraudlens-modal .fl-score-denom{font-size:16px;color:#9ca3af}',
-      '#fraudlens-modal .fl-explanation{font-size:14px;line-height:1.5;color:#374151;margin-bottom:14px}',
-      '#fraudlens-modal .fl-signals{font-size:13px;color:#4b5563;border-top:1px solid #e5e7eb;padding-top:12px;margin-bottom:6px}',
-      '#fraudlens-modal .fl-signals h3{margin:0 0 8px;font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.4px}',
-      '#fraudlens-modal .fl-sig-row{display:flex;justify-content:space-between;padding:3px 0}',
-      '#fraudlens-modal .fl-actions{display:flex;gap:10px;padding:14px 22px 18px}',
-      '#fraudlens-modal .fl-btn{flex:1;padding:11px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}',
-      '#fraudlens-modal .fl-btn-cancel{background:#1e293b;color:#fff}',
-      '#fraudlens-modal .fl-btn-cancel:hover{background:#0f172a}',
-      '#fraudlens-modal .fl-btn-force{background:#fff;color:#ef4444;border:1px solid #fecaca}',
-      '#fraudlens-modal .fl-btn-force:hover{background:#fef2f2}',
+      '#FRAID-modal .fl-head{padding:18px 22px;background:#ef4444;color:#fff;display:flex;align-items:center;gap:10px}',
+      '#FRAID-modal .fl-head .fl-icon{font-size:24px;line-height:1}',
+      '#FRAID-modal .fl-head h2{margin:0;font-size:18px;font-weight:700}',
+      '#FRAID-modal .fl-body{padding:18px 22px}',
+      '#FRAID-modal .fl-score-row{display:flex;align-items:baseline;gap:8px;margin-bottom:12px}',
+      '#FRAID-modal .fl-score-num{font-size:42px;font-weight:800;color:#ef4444;line-height:1}',
+      '#FRAID-modal .fl-score-denom{font-size:16px;color:#9ca3af}',
+      '#FRAID-modal .fl-explanation{font-size:14px;line-height:1.5;color:#374151;margin-bottom:14px}',
+      '#FRAID-modal .fl-signals{font-size:13px;color:#4b5563;border-top:1px solid #e5e7eb;padding-top:12px;margin-bottom:6px}',
+      '#FRAID-modal .fl-signals h3{margin:0 0 8px;font-size:11px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:.4px}',
+      '#FRAID-modal .fl-sig-row{display:flex;justify-content:space-between;padding:3px 0}',
+      '#FRAID-modal .fl-actions{display:flex;gap:10px;padding:14px 22px 18px}',
+      '#FRAID-modal .fl-btn{flex:1;padding:11px;border-radius:10px;border:none;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}',
+      '#FRAID-modal .fl-btn-cancel{background:#1e293b;color:#fff}',
+      '#FRAID-modal .fl-btn-cancel:hover{background:#0f172a}',
+      '#FRAID-modal .fl-btn-force{background:#fff;color:#ef4444;border:1px solid #fecaca}',
+      '#FRAID-modal .fl-btn-force:hover{background:#fef2f2}',
 
-      '#fraudlens-loader{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:2147483646;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}',
-      '#fraudlens-loader .fl-card{background:#fff;color:#111827;border-radius:14px;padding:18px 22px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 25px rgba(0,0,0,.25);font-weight:600}',
-      '#fraudlens-loader .fl-spin{width:20px;height:20px;border:3px solid #e5e7eb;border-top-color:#6366f1;border-radius:50%;animation:fl-rotate .8s linear infinite}',
+      '#FRAID-loader{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:2147483646;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}',
+      '#FRAID-loader .fl-card{background:#fff;color:#111827;border-radius:14px;padding:18px 22px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 25px rgba(0,0,0,.25);font-weight:600}',
+      '#FRAID-loader .fl-spin{width:20px;height:20px;border:3px solid #e5e7eb;border-top-color:#6366f1;border-radius:50%;animation:fl-rotate .8s linear infinite}',
       '@keyframes fl-rotate{to{transform:rotate(360deg)}}'
     ].join('');
     document.documentElement.appendChild(style);
   }
 
   function showBanner(level, _explanation) {
-    if (document.getElementById('fraudlens-banner')) return;
+    if (document.getElementById('FRAID-banner')) return;
     injectStyles();
     var BG = { LOW: '#22c55e', MEDIUM: '#f59e0b', HIGH: '#ef4444' };
     var LABEL = {
@@ -239,8 +239,8 @@
     };
 
     var banner = document.createElement('div');
-    banner.id = 'fraudlens-banner';
-    banner.style.setProperty('--fraudlens-bg', BG[level] || '#6b7280');
+    banner.id = 'FRAID-banner';
+    banner.style.setProperty('--FRAID-bg', BG[level] || '#6b7280');
     banner.setAttribute('role', 'status');
     banner.setAttribute('aria-live', 'polite');
 
@@ -263,9 +263,9 @@
 
   function showLoader() {
     injectStyles();
-    if (document.getElementById('fraudlens-loader')) return;
+    if (document.getElementById('FRAID-loader')) return;
     var overlay = document.createElement('div');
-    overlay.id = 'fraudlens-loader';
+    overlay.id = 'FRAID-loader';
     var card = document.createElement('div');
     card.className = 'fl-card';
     var spin = document.createElement('div');
@@ -279,21 +279,21 @@
   }
 
   function hideLoader() {
-    var l = document.getElementById('fraudlens-loader');
+    var l = document.getElementById('FRAID-loader');
     if (l) l.remove();
   }
 
   function showHighModal(data, onProceed, onCancel) {
     injectStyles();
-    if (document.getElementById('fraudlens-overlay')) return;
+    if (document.getElementById('FRAID-overlay')) return;
 
     var overlay = document.createElement('div');
-    overlay.id = 'fraudlens-overlay';
+    overlay.id = 'FRAID-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
 
     var modal = document.createElement('div');
-    modal.id = 'fraudlens-modal';
+    modal.id = 'FRAID-modal';
 
     var head = document.createElement('div');
     head.className = 'fl-head';
@@ -458,7 +458,7 @@
   // ── 6. Manual trigger from popup ─────────────────────────────────────────
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener(function (msg, _sender, sendResponse) {
-      if (msg && msg.type === 'fraudlens-analyze-current') {
+      if (msg && msg.type === 'FRAID-analyze-current') {
         analyze(window.location.href)
           .then(function (data) {
             showBanner(data.risk_level);
@@ -473,7 +473,7 @@
   // Expose origin for the popup to look up cached verdict.
   if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
     var entry = {};
-    entry['fraudlens:current-origin'] = currentOrigin();
+    entry['FRAID:current-origin'] = currentOrigin();
     try { chrome.storage.local.set(entry); } catch (e) {}
   }
 }());

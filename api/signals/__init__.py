@@ -1,4 +1,4 @@
-"""Signal modules for FraudLens."""
+﻿"""Signal modules for FRAID."""
 
 from . import domain_age
 from . import whois_risk

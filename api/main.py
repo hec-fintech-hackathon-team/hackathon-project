@@ -1,4 +1,4 @@
-"""FastAPI main application for FraudLens API."""
+﻿"""FastAPI main application for FRAID API."""
 
 import logging
 import time
@@ -35,7 +35,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="FraudLens API",
+    title="FRAID API",
     description="Real-time fraud detection API for merchant websites",
     version="0.1.0",
     lifespan=lifespan,

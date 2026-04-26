@@ -1,4 +1,4 @@
-# FraudLens — Trusted domain whitelist
+﻿# FRAID — Trusted domain whitelist
 # Format: one registered domain per line (domain.tld or domain.co.uk style)
 # Domains here skip the full analysis and return score=0 / level=LOW immediately.
 # Versioned in git — add entries freely and push to share with the team.

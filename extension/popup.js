@@ -1,9 +1,9 @@
-'use strict';
+﻿'use strict';
 
 var API_BASE_URL = 'http://localhost:8000';
 var REQUEST_TIMEOUT_MS = 10000;
 var STALE_THRESHOLD_MS = 60 * 1000;
-var HISTORY_KEY = 'fraudlens:history';
+var HISTORY_KEY = 'FRAID:history';
 
 var SIGNAL_LABELS = {
   semantic_similarity:  'Similarité sémantique',
@@ -172,7 +172,7 @@ function loadCachedVerdict(tabUrl) {
   if (typeof chrome === 'undefined' || !chrome.storage) return Promise.resolve(null);
   var origin = originOf(tabUrl);
   if (!origin) return Promise.resolve(null);
-  var key = 'fraudlens:' + origin;
+  var key = 'FRAID:' + origin;
   return new Promise(function (resolve) {
     chrome.storage.local.get([key], function (items) {
       var entry = items && items[key];

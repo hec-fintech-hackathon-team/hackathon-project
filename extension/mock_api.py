@@ -1,5 +1,5 @@
-"""
-Mock FraudLens API — no dependencies, Python stdlib only.
+﻿"""
+Mock FRAID API — no dependencies, Python stdlib only.
 Run: python extension/mock_api.py
 Listens on http://localhost:8000
 """
@@ -72,7 +72,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     server = HTTPServer(("localhost", 8000), Handler)
-    print("FraudLens mock API running at http://localhost:8000")
+    print("FRAID mock API running at http://localhost:8000")
     print("Press Ctrl+C to stop.\n")
     try:
         server.serve_forever()

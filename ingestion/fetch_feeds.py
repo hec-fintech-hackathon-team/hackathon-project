@@ -1,4 +1,4 @@
-"""
+﻿"""
 CLI: python ingestion/fetch_feeds.py [--limit N] [--dry-run]
 
 Pulls URLs from OpenPhish and PhishTank, deduplicates, and passes them
@@ -55,7 +55,7 @@ def _fetch_phishtank(client: httpx.Client) -> list[str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Pull phishing feeds into FraudLens")
+    parser = argparse.ArgumentParser(description="Pull phishing feeds into FRAID")
     parser.add_argument("--limit", type=int, default=None, help="Max URLs to ingest")
     parser.add_argument("--dry-run", action="store_true", help="Print URLs without ingesting")
     args = parser.parse_args()

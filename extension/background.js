@@ -1,11 +1,11 @@
-'use strict';
+﻿'use strict';
 
 var BADGE_COLORS = { HIGH: '#ef4444', MEDIUM: '#f59e0b', LOW: '#22c55e' };
-var HISTORY_KEY = 'fraudlens:history';
+var HISTORY_KEY = 'FRAID:history';
 var HISTORY_MAX = 20;
 
 chrome.runtime.onMessage.addListener(function (msg, sender) {
-  if (msg.type === 'fraudlens-result' && sender.tab) {
+  if (msg.type === 'FRAID-result' && sender.tab) {
     var tabId = sender.tab.id;
     var level = msg.risk_level;
     var score = msg.risk_score;
@@ -34,7 +34,7 @@ chrome.runtime.onMessage.addListener(function (msg, sender) {
   }
 
   // Clear badge when tab navigates away from an analyzed page
-  if (msg.type === 'fraudlens-clear-badge' && sender.tab) {
+  if (msg.type === 'FRAID-clear-badge' && sender.tab) {
     chrome.action.setBadgeText({ text: '', tabId: sender.tab.id });
   }
 });

@@ -1,4 +1,4 @@
-# CLAUDE.md — FraudLens project context
+﻿# CLAUDE.md — FRAID project context
 
 This file is the source of truth for Claude Code on this project.
 Read it entirely before writing any code. When in doubt, refer back here.
@@ -7,11 +7,11 @@ Read it entirely before writing any code. When in doubt, refer back here.
 
 ## What this project is
 
-FraudLens is a fraud-detection API that scores a merchant website's risk level in real time.
+FRAID is a fraud-detection API that scores a merchant website's risk level in real time.
 Input: a URL. Output: a 0–100 risk score, a per-signal breakdown, and a one-sentence explanation in French.
 A Chrome extension (MV3) demos the result visually with a color-coded banner injected into the page.
 
-The full spec is in `FRAUDLENS_SPEC.md` at the root of the repo. This file gives you the working context on top of it.
+The full spec is in `FRAID_SPEC.md` at the root of the repo. This file gives you the working context on top of it.
 
 ---
 
@@ -32,9 +32,9 @@ The full spec is in `FRAUDLENS_SPEC.md` at the root of the repo. This file gives
 ## Repo structure
 
 ```
-fraudlens/
+FRAID/
 ├── CLAUDE.md                  ← you are here
-├── FRAUDLENS_SPEC.md          ← full spec, read this
+├── FRAID_SPEC.md          ← full spec, read this
 ├── .env.example
 ├── docker-compose.yml
 ├── requirements.txt
@@ -72,7 +72,7 @@ fraudlens/
 
 ## Architecture in one paragraph
 
-`POST /analyze` hits `analyzer.py`, which fires all 7 signal coroutines concurrently with `asyncio.gather`. Each signal returns a float 0.0–1.0. The results are combined in a weighted sum (weights in `FRAUDLENS_SPEC.md §5`) scaled to 0–100. The score and signal dict are passed to `llm.py`, which calls Mistral with a 3-second hard timeout and falls back to a Python-generated sentence if the call fails or times out. The full response is returned as JSON matching the `AnalyzeResponse` Pydantic model.
+`POST /analyze` hits `analyzer.py`, which fires all 7 signal coroutines concurrently with `asyncio.gather`. Each signal returns a float 0.0–1.0. The results are combined in a weighted sum (weights in `FRAID_SPEC.md §5`) scaled to 0–100. The score and signal dict are passed to `llm.py`, which calls Mistral with a 3-second hard timeout and falls back to a Python-generated sentence if the call fails or times out. The full response is returned as JSON matching the `AnalyzeResponse` Pydantic model.
 
 ---
 
