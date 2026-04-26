@@ -34,11 +34,18 @@ Règles strictes :
 
 def _fallback_explanation(risk_score: int, signals: dict[str, float]) -> str:
     """Generate a Python-based fallback explanation when LLM is unavailable."""
-    # Sort signals by score descending, take top 2
-    top_2 = sorted(signals.items(), key=lambda x: x[1], reverse=True)[:2]
+    if risk_score == 0:
+        return "Site reconnu comme fiable — aucun signal de fraude détecté."
 
-    labels = [SIGNAL_LABELS.get(k, k) for k, _ in top_2]
+    if risk_score < 30:
+        return "Ce site ne présente pas de signal de fraude significatif. Le paiement semble sûr."
 
+    # For medium/high risk: show the top signals that actually have non-zero values
+    top = [(k, v) for k, v in sorted(signals.items(), key=lambda x: x[1], reverse=True) if v > 0.05][:2]
+    if not top:
+        return f"Score de risque {risk_score}/100 — plusieurs indicateurs suspects détectés."
+
+    labels = [SIGNAL_LABELS.get(k, k) for k, _ in top]
     return f"Score de risque {risk_score}/100 — facteurs principaux : {' et '.join(labels)}."
 
 
