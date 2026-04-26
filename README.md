@@ -6,6 +6,12 @@ FRAID analyse une URL et retourne un score de risque 0–100, une explication en
 
 ---
 
+## Video Demo
+
+https://youtu.be/GTLQx-DmkMI
+
+---
+
 ## Demo rapide
 
 ```
@@ -32,31 +38,29 @@ POST /analyze
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────┐
-│  Chrome Extension (MV3)                             │
-│  • Intercepte les clics sur boutons de paiement     │
-│  • Bloque et affiche une modale si score ≥ 70       │
-│  • Popup avec explication IA + signaux détaillés    │
-└──────────────────────┬──────────────────────────────┘
-                       │ POST /analyze
-┌──────────────────────▼──────────────────────────────┐
-│  FastAPI — api/main.py                              │
-│  asyncio.gather → 7 signaux en parallèle            │
-├─────────────────────────────────────────────────────┤
-│  Signaux (0.0 – 1.0 chacun)                        │
-│  • domain_entropy     — entropie + usurpation marque│
-│  • domain_age_days    — âge WHOIS du domaine        │
-│  • whois_registrar    — réputation du registrar     │
-│  • tls_cert_age       — ancienneté du certificat    │
-│  • semantic_similarity— similarité vs corpus fraude │
-│  • url_fuzzy_hash     — hash tlsh vs phishing connu │
-│  • redirect_chain     — profondeur des redirections │
-├─────────────────────────────────────────────────────┤
-│  Score fusion → weighted sum → 0–100                │
-│  Explication → Ollama (mistral) → Mistral API       │
-├─────────────────────────────────────────────────────┤
-│  Qdrant (vecteurs)   •   Docker                     │
-└─────────────────────────────────────────────────────┘
+Extension Chrome (MV3)
+  └─ Intercepte les clics de paiement (Payer / Acheter / Commander)
+      └─ POST /analyze
+
+API FastAPI (api/main.py)
+  └─ Orchestrateur (api/analyzer.py)
+      └─ Exécute 7 signaux en parallèle (asyncio.gather)
+         • domain_entropy
+         • domain_age_days
+         • whois_registrar_risk
+         • tls_cert_age_days
+         • semantic_similarity
+         • url_fuzzy_hash_score
+         • redirect_chain_depth
+
+Fusion du score
+  └─ Somme pondérée des signaux → score 0–100 → risk_level (LOW / MEDIUM / HIGH)
+
+Explication
+  └─ LLM (Mistral API ou Ollama) + fallback Python
+
+Données
+  └─ Qdrant (corpus vectoriel) + corpus de hachages URL phishing
 ```
 
 ---
