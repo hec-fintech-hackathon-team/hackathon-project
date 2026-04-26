@@ -1,8 +1,8 @@
 ﻿# FRAID
 
-**Détection de fraude en temps réel sur les sites marchands.**
+**Real-time fraud detection on e-commerce websites.**
 
-FRAID analyse une URL et retourne un score de risque 0–100, une explication en français générée par IA, et une extension Chrome qui intercepte les paiements suspects avant qu'ils ne soient effectués.
+FRAID analyzes a URL and returns a 0–100 risk score, an AI-generated explanation in English, and a Chrome extension that intercepts suspicious payments before they are completed.
 
 ---
 
@@ -23,7 +23,7 @@ POST /analyze
 {
   "risk_score": 75,
   "risk_level": "HIGH",
-  "explanation": "Ce site usurpe la marque Amazon sur une infrastructure cloud éphémère. Le domaine a été enregistré très récemment et présente une entropie élevée caractéristique des campagnes de phishing automatisées.",
+  "explanation": "This site impersonates the Amazon brand on ephemeral cloud infrastructure. The domain was registered very recently and has high entropy typical of automated phishing campaigns.",
   "signals": {
     "domain_entropy": 1.0,
     "domain_age_days": 0.9,
@@ -65,92 +65,92 @@ Données
 
 ---
 
-## Lancer l'application
+## Run the app
 
-### Prérequis
+### Prerequisites
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop)
-- [Ollama](https://ollama.com) avec le modèle `mistral`
-- Chrome (pour l'extension)
+- [Ollama](https://ollama.com) with the `mistral` model
+- Chrome (for the extension)
 
-### 1. Cloner et configurer
+### 1. Clone and configure
 
 ```bash
 git clone <repo>
 cd hackathon-project
 
 cp .env.example .env
-# Éditer .env si nécessaire (voir section Configuration)
+# Edit .env if needed (see the Configuration section)
 ```
 
-### 2. Démarrer Ollama (explication IA)
+### 2. Start Ollama (AI explanation)
 
 ```bash
 ollama pull mistral
-ollama serve          # reste en arrière-plan
+ollama serve          # stays in the background
 ```
 
-> Si Ollama est déjà en cours (`address already in use`), c'est normal — il tourne déjà.
+> If Ollama is already running (`address already in use`), that’s normal — it’s already up.
 
-### 3. Démarrer l'API + Qdrant
+### 3. Start the API + Qdrant
 
 ```bash
 docker-compose up
 ```
 
-Vérifier que tout fonctionne :
+Check that everything works:
 
 ```bash
 curl http://localhost:8000/health
 # → {"status":"ok","qdrant":"ok","corpus_size":0}
 ```
 
-### 4. Installer l'extension Chrome
+### 4. Install the Chrome extension
 
 1. Ouvrir `chrome://extensions`
-2. Activer le **mode développeur** (toggle en haut à droite)
-3. Cliquer **Charger l'extension non empaquetée**
-4. Sélectionner le dossier `extension/`
-5. L'icône FRAID apparaît dans la barre Chrome
+2. Enable **Developer mode** (toggle at the top-right)
+3. Click **Load unpacked**
+4. Select the `extension/` folder
+5. The FRAID icon appears in the Chrome toolbar
 
 ---
 
-## Tester l'application
+## Test the app
 
-### Test rapide via l'API
+### Quick test via the API
 
 ```bash
-# Site de phishing évident → doit retourner HIGH
+# Obvious phishing site → should return HIGH
 curl -s -X POST http://localhost:8000/analyze \
   -H "Content-Type: application/json" \
   -d '{"url":"https://amazone-flash-deals-292987988976.europe-west2.run.app"}' \
   | python -m json.tool
 
-# Site légitime → doit retourner LOW (whitelist, score 0)
+# Legitimate site → should return LOW (whitelist, score 0)
 curl -s -X POST http://localhost:8000/analyze \
   -H "Content-Type: application/json" \
   -d '{"url":"https://amazon.com"}' \
   | python -m json.tool
 ```
 
-### Test via la page de démonstration
+### Test via the demo page
 
 ```
 http://localhost:8000/test
 ```
 
-La page contient 6 scénarios de paiement (formulaire carte, bouton checkout, commande, etc.). Cliquer sur un bouton de paiement déclenche l'interception FRAID.
+The page contains 6 payment scenarios (card form, checkout button, order, etc.). Clicking a payment button triggers FRAID interception.
 
-### Test de l'extension sur le web
+### Test the extension on the web
 
-Visiter un site suspect et cliquer sur un bouton de type **Payer / Acheter / Commander**. L'extension :
+Visit a suspicious site and click a button like **Pay / Buy / Order**. The extension:
 
 1. Intercepte le clic
-2. Appelle `POST /analyze` sur l'URL courante
-3. Si `risk_level: HIGH` → affiche une **modale bloquante** avec score, explication IA et signaux
-4. L'utilisateur peut annuler le paiement ou continuer malgré tout
+2. Calls `POST /analyze` on the current URL
+3. If `risk_level: HIGH` → shows a **blocking modal** with the score, AI explanation, and signals
+4. The user can cancel the payment or proceed anyway
 
-URL de test (phishing connu) :
+Test URL (known phishing):
 ```
 https://amazone-flash-deals-292987988976.europe-west2.run.app
 ```
@@ -159,50 +159,50 @@ https://amazone-flash-deals-292987988976.europe-west2.run.app
 
 ## Configuration
 
-Fichier `.env` à la racine :
+Root `.env` file:
 
 ```env
-# Qdrant (service Docker interne)
+# Qdrant (internal Docker service)
 QDRANT_URL=http://qdrant:6333
 QDRANT_COLLECTION=fraud_sites
 
-# Ollama — accès depuis Docker vers la machine hôte
+# Ollama — access from Docker to the host machine
 OLLAMA_BASE_URL=http://host.docker.internal:11434
 OLLAMA_MODEL=mistral
 
-# Mistral API (optionnel — prioritaire sur Ollama si défini)
+# Mistral API (optional — takes priority over Ollama if set)
 # MISTRAL_API_KEY=sk-...
 ```
 
 ---
 
-## Enrichir le corpus de fraude (optionnel)
+## Enrich the fraud corpus (optional)
 
-Sans corpus, les signaux `semantic_similarity` et `url_fuzzy_hash` retournent 0 — les autres signaux compensent. Pour alimenter Qdrant avec des URLs de phishing réelles :
+Without a corpus, the `semantic_similarity` and `url_fuzzy_hash` signals return 0 — the other signals compensate. To feed Qdrant with real phishing URLs:
 
 ```bash
-# Depuis le conteneur Docker
+# From the Docker container
 docker-compose exec api python ingestion/fetch_feeds.py --limit 500
 
-# Vérifier
+# Verify
 curl http://localhost:8000/health
 # → {"corpus_size": 500, ...}
 ```
 
 ---
 
-## Stack technique
+## Tech stack
 
 | Composant | Technologie |
 |---|---|
 | API | Python 3.11, FastAPI, uvicorn |
-| Signaux | httpx, trafilatura, python-whois, tldextract, py-tlsh |
+| Signals | httpx, trafilatura, python-whois, tldextract, py-tlsh |
 | Embeddings | sentence-transformers (`all-MiniLM-L6-v2`, CPU) |
 | Vector store | Qdrant (Docker) |
-| LLM | Ollama (`mistral`) + Mistral API en fallback |
+| LLM | Ollama (`mistral`) + Mistral API as fallback |
 | Extension | Chrome MV3, vanilla JS, aucun bundler |
 | Infra | Docker Compose |
-| Tests | pytest, pytest-asyncio, respx (116 tests, 0 appel réseau) |
+| Tests | pytest, pytest-asyncio, respx (116 tests, 0 network calls) |
 
 ---
 
@@ -216,16 +216,16 @@ pytest tests/ -q
 
 ---
 
-## Signaux — poids par défaut
+## Signals — default weights
 
 | Signal | Poids | Description |
 |---|---|---|
-| `domain_entropy` | 30 % | Entropie Shannon + détection usurpation de marque |
-| `domain_age_days` | 25 % | Domaine enregistré récemment = suspect |
-| `tls_cert_age_days` | 15 % | Certificat TLS très récent |
-| `whois_registrar_risk` | 10 % | Registrar connu pour héberger du phishing |
-| `semantic_similarity` | 10 % | Similarité du contenu vs corpus de fraude |
-| `url_fuzzy_hash_score` | 5 % | URL similaire à une URL de phishing connue |
-| `redirect_chain_depth` | 5 % | Nombre de redirections anormalement élevé |
+| `domain_entropy` | 30 % | Shannon entropy + brand impersonation detection |
+| `domain_age_days` | 25 % | Recently registered domain = suspicious |
+| `tls_cert_age_days` | 15 % | Very recent TLS certificate |
+| `whois_registrar_risk` | 10 % | Registrar known for hosting phishing |
+| `semantic_similarity` | 10 % | Content similarity vs fraud corpus |
+| `url_fuzzy_hash_score` | 5 % | URL similar to a known phishing URL |
+| `redirect_chain_depth` | 5 % | Abnormally high number of redirects |
 
-Les poids sont surchargeables via variables d'environnement (`W_ENTROPY`, `W_DOMAIN_AGE`, etc.) et normalisés automatiquement.
+Weights can be overridden via environment variables (`W_ENTROPY`, `W_DOMAIN_AGE`, etc.) and are automatically normalized.
