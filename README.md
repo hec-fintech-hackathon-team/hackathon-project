@@ -6,12 +6,6 @@ FRAID analyzes a URL and returns a 0–100 risk score, an AI-generated explanati
 
 ---
 
-## Video Demo
-
-https://youtu.be/GTLQx-DmkMI
-
----
-
 ## Demo rapide
 
 ```
