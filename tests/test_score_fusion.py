@@ -50,6 +50,30 @@ class TestWeights:
             weights = _get_weights()
         assert weights["semantic_similarity"] == DEFAULT_WEIGHTS["semantic_similarity"]
 
+    def test_empty_env_value_uses_default(self):
+        from api.analyzer import _get_weights, DEFAULT_WEIGHTS
+        with patch.dict("os.environ", {"W_SEMANTIC": ""}):
+            weights = _get_weights()
+        assert weights["semantic_similarity"] == DEFAULT_WEIGHTS["semantic_similarity"]
+
+    def test_mixed_valid_and_invalid_overrides(self):
+        from api.analyzer import _get_weights
+        with patch.dict("os.environ", {"W_SEMANTIC": "0.5", "W_FUZZY": "abc"}):
+            weights = _get_weights()
+        assert sum(weights.values()) == pytest.approx(1.0)
+
+    def test_zero_total_overrides_does_not_crash(self):
+        from api.analyzer import _get_weights
+        env = {k: "0" for k in [
+            "W_SEMANTIC", "W_DOMAIN_AGE", "W_WHOIS",
+            "W_TLS", "W_FUZZY", "W_REDIRECT", "W_ENTROPY",
+        ]}
+        with patch.dict("os.environ", env):
+            weights = _get_weights()
+        # When total == 0, normalization is skipped — weights remain at 0
+        # but the call must not raise (no division by zero).
+        assert all(w == 0 for w in weights.values())
+
 
 # ── risk level thresholds ─────────────────────────────────────────────────────
 
@@ -115,6 +139,20 @@ class TestScoreFusion:
         from api.analyzer import DEFAULT_WEIGHTS
         result = await self._run(0.5)
         assert set(result["signals"].keys()) == set(DEFAULT_WEIGHTS.keys())
+
+    async def test_score_clamped_when_signal_exceeds_one(self):
+        # Signal returning >1.0 (out-of-spec) should still produce a score ≤ 100.
+        result = await self._run(2.5)
+        assert result["risk_score"] == 100
+
+    async def test_score_clamped_when_signal_below_zero(self):
+        result = await self._run(-0.5)
+        assert result["risk_score"] == 0
+
+    async def test_risk_level_consistent_with_score(self):
+        from api.analyzer import _compute_risk_level
+        result = await self._run(0.5)
+        assert result["risk_level"] == _compute_risk_level(result["risk_score"])
 
     async def test_signal_exception_degrades_to_zero(self):
         from api.analyzer import analyze

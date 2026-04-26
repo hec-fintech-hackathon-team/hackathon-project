@@ -2,10 +2,12 @@
 
 import asyncio
 import json
+import logging
 import os
-from typing import Any
 
 import httpx
+
+log = logging.getLogger(__name__)
 
 # French labels for signals (used in fallback)
 SIGNAL_LABELS = {
@@ -18,10 +20,11 @@ SIGNAL_LABELS = {
     "domain_entropy": "nom de domaine à entropie élevée (DGA)",
 }
 
-# System prompt for Mistral
+# System prompt for LLMs
 SYSTEM_PROMPT = """Tu es un analyste fraude expert. À partir des signaux d'analyse d'un site marchand,
-rédige UNE seule phrase en français expliquant les principaux facteurs de risque.
-Sois précis et factuel. Ne dis jamais "je ne peux pas".
+rédige 2 à 3 phrases concrètes en français expliquant POURQUOI ce site est dangereux pour effectuer un paiement.
+Mentionne explicitement les signaux les plus élevés (entropie, âge du domaine, hébergement cloud suspect, etc.).
+Sois direct et factuel, comme si tu prévenais un ami. Ne dis jamais "je ne peux pas".
 Réponds uniquement avec du JSON valide : {"explanation": "..."}"""
 
 
@@ -41,9 +44,12 @@ async def _call_mistral(url: str, risk_score: int, signals: dict[str, float]) ->
     if not api_key:
         raise ValueError("MISTRAL_API_KEY not set")
 
+    top_signals = sorted(signals.items(), key=lambda x: x[1], reverse=True)[:3]
+    top_str = ", ".join(f"{SIGNAL_LABELS.get(k, k)} ({v:.2f})" for k, v in top_signals)
     user_message = f"""URL analysée : {url}
 Score de risque : {risk_score}/100
-Signaux détaillés : {json.dumps(signals, indent=2)}"""
+Signaux les plus élevés : {top_str}
+Tous les signaux : {json.dumps(signals, indent=2)}"""
 
     payload = {
         "model": "mistral-small-latest",
@@ -79,64 +85,75 @@ async def _call_ollama(url: str, risk_score: int, signals: dict[str, float]) -> 
     base_url = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
     model = os.environ.get("OLLAMA_MODEL", "mistral")
 
-    user_message = f"""URL analysée : {url}
+    top_signals = sorted(signals.items(), key=lambda x: x[1], reverse=True)[:3]
+    top_str = ", ".join(f"{SIGNAL_LABELS.get(k, k)} ({v:.2f})" for k, v in top_signals)
+
+    # Simpler prompt without JSON format requirement — more reliable across models
+    user_message = f"""Tu es un analyste fraude. En 2-3 phrases courtes en français, explique CONCRÈTEMENT pourquoi ce site est dangereux pour payer.
+
+URL : {url}
 Score de risque : {risk_score}/100
-Signaux détaillés : {json.dumps(signals, indent=2)}"""
+Signaux principaux : {top_str}
+
+Réponds uniquement avec le texte de l'explication, sans JSON, sans titre, sans bullet points."""
 
     payload = {
         "model": model,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_message},
-        ],
+        "prompt": user_message,
         "stream": False,
-        "format": "json",
     }
 
     async with httpx.AsyncClient() as client:
         response = await client.post(
-            f"{base_url}/api/chat",
+            f"{base_url}/api/generate",
             json=payload,
-            timeout=3.0,
+            timeout=15.0,
         )
         response.raise_for_status()
 
         data = response.json()
-        content = data["message"]["content"]
-
-        # Parse JSON response
-        result = json.loads(content)
-        return result.get("explanation", _fallback_explanation(risk_score, signals))
+        text = (data.get("response") or "").strip()
+        if text:
+            return text
+        raise ValueError("empty response from Ollama")
 
 
 async def explain(url: str, risk_score: int, signals: dict[str, float]) -> str:
     """
     Generate a French explanation for the risk analysis.
 
-    Tries Mistral API first, then Ollama, then Python fallback.
-    Hard timeout of 3 seconds on LLM calls.
+    Tries Mistral → Ollama → Python fallback, in that order.
     """
-    try:
-        # Try Mistral with 3s timeout
-        if os.environ.get("MISTRAL_API_KEY"):
-            return await asyncio.wait_for(
+    # Skip LLM for low-risk sites — not worth the latency
+    if risk_score < 30:
+        return _fallback_explanation(risk_score, signals)
+
+    # 1. Try Mistral (3s hard timeout)
+    if os.environ.get("MISTRAL_API_KEY"):
+        try:
+            log.info("[llm] trying Mistral for %s (score=%d)", url, risk_score)
+            result = await asyncio.wait_for(
                 _call_mistral(url, risk_score, signals),
-                timeout=3.0
+                timeout=3.0,
             )
+            log.info("[llm] Mistral OK")
+            return result
+        except Exception as e:
+            log.warning("[llm] Mistral failed: %s — trying Ollama", e)
 
-        # Try Ollama with 3s timeout
-        if os.environ.get("OLLAMA_BASE_URL"):
-            return await asyncio.wait_for(
-                _call_ollama(url, risk_score, signals),
-                timeout=3.0
-            )
+    # 2. Try Ollama on localhost:11434 (15s — local models are slow)
+    ollama_url = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
+    log.info("[llm] trying Ollama at %s (score=%d)", ollama_url, risk_score)
+    try:
+        result = await asyncio.wait_for(
+            _call_ollama(url, risk_score, signals),
+            timeout=15.0,
+        )
+        log.info("[llm] Ollama OK")
+        return result
+    except Exception as e:
+        log.warning("[llm] Ollama failed: %s — using Python fallback", e)
 
-        # No LLM configured, use fallback
-        return _fallback_explanation(risk_score, signals)
-
-    except asyncio.TimeoutError:
-        # LLM took too long, use fallback
-        return _fallback_explanation(risk_score, signals)
-    except Exception:
-        # Any other error, use fallback
-        return _fallback_explanation(risk_score, signals)
+    # 3. Python fallback
+    log.info("[llm] using Python fallback")
+    return _fallback_explanation(risk_score, signals)

@@ -2,43 +2,104 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <title>Test — Paiement sécurisé</title>
+  <title>Test — Scénarios de paiement FraudLens</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 480px; margin: 60px auto; padding: 0 20px; color: #111; }
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #111; }
     h1 { font-size: 22px; margin-bottom: 4px; }
-    p  { color: #6b7280; font-size: 14px; margin-bottom: 24px; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: #374151; }
-    input { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 6px;
-            font-size: 14px; margin-bottom: 16px; box-sizing: border-box; }
-    button { width: 100%; padding: 12px; background: #6366f1; color: #fff; border: none;
-             border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; }
-    .note { margin-top: 20px; font-size: 12px; color: #9ca3af; text-align: center; }
+    p.lead  { color: #6b7280; font-size: 14px; margin-bottom: 24px; }
+    section { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+    section h2 { font-size: 15px; margin-bottom: 4px; color: #1f2937; }
+    section .desc { font-size: 13px; color: #6b7280; margin-bottom: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #374151; }
+    input[type="text"] { width: 100%; padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; margin-bottom: 12px; box-sizing: border-box; }
+    button, a.btn { display: inline-block; width: 100%; padding: 11px; background: #6366f1; color: #fff; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; box-sizing: border-box; }
+    button:hover, a.btn:hover { background: #4f46e5; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .log { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #4b5563; background: #f9fafb; border-radius: 6px; padding: 8px 10px; min-height: 24px; margin-top: 10px; }
+    .footer { font-size: 12px; color: #9ca3af; text-align: center; margin: 24px 0 8px; }
   </style>
 </head>
 <body>
-  <h1>Paiement sécurisé</h1>
-  <p>Page de test — le contenu de la carte est fictif.</p>
+  <h1>FraudLens — page de test</h1>
+  <p class="lead">Charge l'extension non-empaquetée et déclenche chacun des scénarios. Le contenu est entièrement fictif.</p>
 
-  <form action="/checkout" method="post">
-    <label>Numéro de carte</label>
-    <!-- This input triggers the FraudLens content.js banner -->
-    <input type="text" name="card_number" autocomplete="cc-number" placeholder="4242 4242 4242 4242">
+  <!-- Scenario 1: classic CC form -->
+  <section>
+    <h2>1. Formulaire de paiement classique</h2>
+    <p class="desc">Soumission de formulaire avec champ <code>autocomplete="cc-number"</code>. L'extension doit intercepter le <code>submit</code>.</p>
+    <form id="form-cc" action="#" method="get" onsubmit="event.preventDefault();log('form-cc','submit non bloqué');">
+      <label>Numéro de carte</label>
+      <input type="text" name="card_number" autocomplete="cc-number" placeholder="4242 4242 4242 4242">
+      <div class="row">
+        <div>
+          <label>Expiration</label>
+          <input type="text" name="card_expiry" autocomplete="cc-exp" placeholder="MM/AA">
+        </div>
+        <div>
+          <label>CVV</label>
+          <input type="text" name="card_cvv" autocomplete="cc-csc" placeholder="123">
+        </div>
+      </div>
+      <button type="submit">Payer 49,99 €</button>
+      <div class="log" id="log-form-cc"></div>
+    </form>
+  </section>
 
-    <label>Titulaire</label>
-    <input type="text" name="card_holder" placeholder="Jean Dupont">
+  <!-- Scenario 2: button-only "Acheter" (no form) -->
+  <section>
+    <h2>2. Bouton « Acheter » (sans formulaire)</h2>
+    <p class="desc">Bouton hors formulaire avec libellé reconnu. L'extension doit intercepter le <code>click</code>.</p>
+    <button id="btn-buy" type="button" onclick="log('btn-buy','click non bloqué');">Acheter maintenant — 19,90 €</button>
+    <div class="log" id="log-btn-buy"></div>
+  </section>
 
-    <label>Date d'expiration</label>
-    <input type="text" name="card_expiry" autocomplete="cc-exp" placeholder="MM/AA">
+  <!-- Scenario 3: form action contains "checkout" -->
+  <section>
+    <h2>3. Formulaire avec <code>action="/checkout"</code></h2>
+    <p class="desc">Pas de champ CC mais l'URL d'action contient « checkout ». L'extension doit intercepter le <code>submit</code>.</p>
+    <form id="form-checkout" action="#" method="get" onsubmit="event.preventDefault();log('form-checkout','submit non bloqué');">
+      <label>Email</label>
+      <input type="text" name="email" placeholder="alice@example.com">
+      <button type="submit">Continuer au paiement</button>
+      <div class="log" id="log-form-checkout"></div>
+    </form>
+  </section>
 
-    <label>CVV</label>
-    <input type="text" name="card_cvv" autocomplete="cc-csc" placeholder="123">
+  <!-- Scenario 4: <a role="button"> -->
+  <section>
+    <h2>4. Lien <code>&lt;a role="button"&gt;</code></h2>
+    <p class="desc">Élément non-bouton mais marqué <code>role="button"</code> avec libellé « Confirmer le paiement ».</p>
+    <a id="link-pay" role="button" class="btn" href="javascript:log('link-pay','navigation non bloquée');">Confirmer le paiement</a>
+    <div class="log" id="log-link-pay"></div>
+  </section>
 
-    <button type="submit">Payer 49,99 €</button>
-  </form>
+  <!-- Scenario 5: pay button with icon child (event.target ≠ button) -->
+  <section>
+    <h2>5. Bouton avec icône enfant</h2>
+    <p class="desc">Le clic peut atterrir sur l'icône SVG/span enfant. L'extension doit remonter jusqu'au bouton parent.</p>
+    <button id="btn-icon" type="button" onclick="log('btn-icon','click non bloqué');">
+      <span style="display:inline-block;margin-right:6px;">💳</span><span>Payer 99 €</span>
+    </button>
+    <div class="log" id="log-btn-icon"></div>
+  </section>
 
-  <p class="note">
-    Ouvrez ce fichier dans Chrome avec l'extension FraudLens chargée.<br>
-    Le bandeau rouge doit apparaître dans les 2 secondes.
-  </p>
+  <!-- Scenario 6: non-payment button (control — should NOT trigger) -->
+  <section>
+    <h2>6. Bouton non-paiement (contrôle)</h2>
+    <p class="desc">Un libellé qui ne matche pas la regex. L'extension <strong>ne doit pas</strong> intercepter.</p>
+    <button id="btn-other" type="button" onclick="log('btn-other','click direct OK');">S'inscrire à la newsletter</button>
+    <div class="log" id="log-other"></div>
+  </section>
+
+  <p class="footer">Aucune requête réseau réelle. L'extension parle à <code>http://localhost:8000/analyze</code>.</p>
+
+  <script>
+    function log(id, msg) {
+      var el = document.getElementById('log-' + id) || document.getElementById('log-other');
+      if (!el) return;
+      var t = new Date().toLocaleTimeString();
+      el.textContent = '[' + t + '] ' + msg;
+    }
+  </script>
 </body>
 </html>

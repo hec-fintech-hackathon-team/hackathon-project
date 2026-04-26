@@ -105,6 +105,40 @@ class TestAnalyzeEndpoint:
             response = client.post("/analyze", json={"url": "https://evil-phishing.com"})
         assert response.json()["risk_level"] == "LOW"
 
+    def test_ftp_scheme_rejected(self, client):
+        # Pydantic HttpUrl only accepts http/https
+        response = client.post("/analyze", json={"url": "ftp://files.example.com/x"})
+        assert response.status_code == 422
+
+    def test_empty_url_rejected(self, client):
+        response = client.post("/analyze", json={"url": ""})
+        assert response.status_code == 422
+
+    def test_non_json_body_rejected(self, client):
+        response = client.post(
+            "/analyze",
+            data="url=https://x.com",
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+        )
+        assert response.status_code in (400, 422)
+
+    def test_llm_failure_still_returns_200_with_fallback(self, client):
+        # When the LLM raises, the API must still respond 200 thanks to the explain() fallback.
+        # We patch explain to return a fallback string (real behaviour: fallback is built inside explain).
+        with patch("api.analyzer.analyze", new=AsyncMock(return_value=MOCK_ANALYZE_RESULT)), \
+             patch("api.llm.explain", new=AsyncMock(return_value="Score 87/100 — facteurs principaux : x.")):
+            response = client.post("/analyze", json={"url": "https://evil-phishing.com"})
+        assert response.status_code == 200
+        assert isinstance(response.json()["explanation"], str)
+        assert len(response.json()["explanation"]) > 0
+
+    def test_long_url_accepted(self, client):
+        long_url = "https://example.com/" + ("a" * 1000)
+        with patch("api.analyzer.analyze", new=AsyncMock(return_value=MOCK_ANALYZE_RESULT)), \
+             patch("api.llm.explain", new=AsyncMock(return_value="ok.")):
+            response = client.post("/analyze", json={"url": long_url})
+        assert response.status_code == 200
+
 
 class TestHealthEndpoint:
     def test_health_returns_200(self, client):

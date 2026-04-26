@@ -20,10 +20,10 @@ python-whois>=0.8.0
 tldextract>=5.0.0
 
 # Fuzzy hashing (falls back to Levenshtein if not installed)
-tlsh-python>=0.7.0
+py-tlsh>=4.7.2
 
-# LLM
-mistralai>=0.1.0
+# Static file serving (required for FastAPI StaticFiles)
+aiofiles>=23.0.0
 
 # Environment
 python-dotenv>=1.0.0

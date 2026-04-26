@@ -2,19 +2,50 @@
 
 import asyncio
 import os
+from pathlib import Path
 from typing import Any
+
+import tldextract
 
 from .signals import domain_age, whois_risk, tls, fuzzy_hash, redirects, domain_entropy
 
+# ── Trusted domain whitelist ──────────────────────────────────────────────────
+_WHITELIST_PATH = Path(__file__).parent.parent / "data" / "trusted_domains.txt"
+
+
+def _load_whitelist() -> frozenset[str]:
+    try:
+        lines = _WHITELIST_PATH.read_text(encoding="utf-8").splitlines()
+        return frozenset(
+            line.strip().lower()
+            for line in lines
+            if line.strip() and not line.startswith("#")
+        )
+    except Exception:
+        return frozenset()
+
+
+_TRUSTED_DOMAINS: frozenset[str] = _load_whitelist()
+
+
+def is_trusted(url: str) -> bool:
+    """Return True if the URL's registered domain is in the whitelist."""
+    try:
+        ext = tldextract.extract(url)
+        registered = f"{ext.domain}.{ext.suffix}".lower()
+        return registered in _TRUSTED_DOMAINS
+    except Exception:
+        return False
+
 # Default weights (must sum to 1.0)
 DEFAULT_WEIGHTS = {
-    "semantic_similarity": 0.30,
-    "domain_age_days": 0.20,
+    "semantic_similarity":  0.10,  # requires corpus — minimised when empty
+    "domain_age_days":      0.25,  # reliable signal from WHOIS
     "whois_registrar_risk": 0.10,
-    "tls_cert_age_days": 0.10,
-    "url_fuzzy_hash_score": 0.15,
+    "tls_cert_age_days":    0.15,
+    "url_fuzzy_hash_score": 0.05,  # requires corpus — minimised when empty
     "redirect_chain_depth": 0.05,
-    "domain_entropy": 0.10,
+    "domain_entropy":       0.30,  # brand impersonation + DGA — always available
 }
 
 # Env var mappings for weight overrides
@@ -64,6 +95,16 @@ def _compute_risk_level(score: int) -> str:
 
 
 async def analyze(url: str, semantic_score: float | None = None) -> dict[str, Any]:
+    # Fast path: whitelisted domain — skip all signals
+    if is_trusted(url):
+        zero_signals = {k: 0.0 for k in DEFAULT_WEIGHTS}
+        return {
+            "url": str(url),
+            "risk_score": 0,
+            "risk_level": "LOW",
+            "signals": zero_signals,
+            "trusted": True,
+        }
     """
     Analyze a URL and compute risk score.
 
@@ -116,6 +157,12 @@ async def analyze(url: str, semantic_score: float | None = None) -> dict[str, An
 
     # Scale to 0-100 and clamp
     risk_score = max(0, min(100, round(weighted_sum * 100)))
+
+    # Rule override: extreme domain suspicion (brand impersonation + cloud hosting)
+    # guarantees HIGH even without a seeded corpus.
+    if signals.get("domain_entropy", 0) >= 0.95 and signals.get("domain_age_days", 0) >= 0.80:
+        risk_score = max(risk_score, 75)
+
     risk_level = _compute_risk_level(risk_score)
 
     return {

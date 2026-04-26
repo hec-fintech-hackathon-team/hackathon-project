@@ -1,11 +1,16 @@
 """FastAPI main application for FraudLens API."""
 
+import logging
 import time
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
 
+logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(name)s  %(message)s")
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 
 from .schema import AnalyzeRequest, AnalyzeResponse
 from . import analyzer
@@ -44,6 +49,16 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+try:
+    app.mount("/static", StaticFiles(directory="extension"), name="static")
+except RuntimeError:
+    pass  # extension/ not present in this environment
+
+
+@app.get("/test")
+async def test_page():
+    return RedirectResponse(url="/static/test_page.html")
 
 
 @app.post("/analyze", response_model=AnalyzeResponse)
