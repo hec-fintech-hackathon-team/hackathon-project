@@ -21,11 +21,15 @@ SIGNAL_LABELS = {
 }
 
 # System prompt for LLMs
-SYSTEM_PROMPT = """Tu es un analyste fraude expert. À partir des signaux d'analyse d'un site marchand,
-rédige 2 à 3 phrases concrètes en français expliquant POURQUOI ce site est dangereux pour effectuer un paiement.
-Mentionne explicitement les signaux les plus élevés (entropie, âge du domaine, hébergement cloud suspect, etc.).
-Sois direct et factuel, comme si tu prévenais un ami. Ne dis jamais "je ne peux pas".
-Réponds uniquement avec du JSON valide : {"explanation": "..."}"""
+SYSTEM_PROMPT = """Tu es un analyste fraude expert. À partir des signaux d'analyse d'un site marchand, rédige 2 à 3 phrases concrètes en français expliquant POURQUOI ce site est dangereux pour effectuer un paiement.
+
+Règles strictes :
+- Les scores sont des indicateurs de risque de 0% à 100% : 100% = très suspect, 0% = normal. Ne les interprète JAMAIS comme des durées, des distances ou des valeurs brutes.
+- "Âge du domaine à 90%" signifie que le domaine est TRÈS RÉCENT (enregistré depuis peu), pas qu'il a 0,9 jour.
+- "Certificat TLS à 60%" signifie que le certificat est récent et suspect, pas qu'il a 0,6 jour.
+- "Entropie à 100%" signifie que le nom de domaine est très suspect (aléatoire ou imite une marque).
+- Explique en langage simple, comme si tu prévenais un ami. Ne mentionne pas de pourcentages ni de chiffres.
+- Réponds uniquement avec du JSON valide : {"explanation": "..."}"""
 
 
 def _fallback_explanation(risk_score: int, signals: dict[str, float]) -> str:
@@ -82,12 +86,29 @@ async def _call_mistral(url: str, risk_score: int, signals: dict[str, float]) ->
     if not api_key:
         raise ValueError("MISTRAL_API_KEY not set")
 
+    signal_descriptions = {
+        "domain_entropy":       ("Entropie / usurpation de marque", "nom de domaine aléatoire ou imitant une marque connue"),
+        "domain_age_days":      ("Âge du domaine", "domaine très récemment enregistré (quelques jours/semaines)"),
+        "whois_registrar_risk": ("Risque registrar", "registrar connu pour héberger des sites frauduleux"),
+        "tls_cert_age_days":    ("Âge du certificat TLS", "certificat SSL émis très récemment"),
+        "semantic_similarity":  ("Similarité sémantique", "contenu similaire à des sites de phishing connus"),
+        "url_fuzzy_hash_score": ("Hash URL", "URL similaire à une URL de phishing référencée"),
+        "redirect_chain_depth": ("Redirections", "chaîne de redirections anormalement longue"),
+    }
     top_signals = sorted(signals.items(), key=lambda x: x[1], reverse=True)[:3]
-    top_str = ", ".join(f"{SIGNAL_LABELS.get(k, k)} ({v:.2f})" for k, v in top_signals)
+    signal_lines = []
+    for k, v in top_signals:
+        label, meaning = signal_descriptions.get(k, (k, k))
+        pct = int(v * 100)
+        signal_lines.append(f"- {label} : {pct}% de risque ({meaning})")
+    signal_context = "\n".join(signal_lines)
     user_message = f"""URL analysée : {url}
-Score de risque : {risk_score}/100
-Signaux les plus élevés : {top_str}
-Tous les signaux : {json.dumps(signals, indent=2)}"""
+Score global : {risk_score}/100
+
+ATTENTION : les valeurs sont des SCORES DE RISQUE normalisés (0% = aucun risque, 100% = risque maximal). Ce ne sont PAS des durées ou valeurs brutes.
+
+Signaux déclenchés :
+{signal_context}"""
 
     payload = {
         "model": "mistral-small-latest",
@@ -123,17 +144,36 @@ async def _call_ollama(url: str, risk_score: int, signals: dict[str, float]) -> 
     base_url = os.environ.get("OLLAMA_BASE_URL", "http://localhost:11434")
     model = os.environ.get("OLLAMA_MODEL", "mistral")
 
+    # Build human-readable signal descriptions with correct interpretation
+    signal_descriptions = {
+        "domain_entropy":       ("Entropie / usurpation de marque", "nom de domaine aléatoire ou imitant une marque connue"),
+        "domain_age_days":      ("Âge du domaine", "domaine très récemment enregistré (quelques jours/semaines)"),
+        "whois_registrar_risk": ("Risque registrar", "registrar connu pour héberger des sites frauduleux"),
+        "tls_cert_age_days":    ("Âge du certificat TLS", "certificat SSL émis très récemment"),
+        "semantic_similarity":  ("Similarité sémantique", "contenu similaire à des sites de phishing connus"),
+        "url_fuzzy_hash_score": ("Hash URL", "URL similaire à une URL de phishing référencée"),
+        "redirect_chain_depth": ("Redirections", "chaîne de redirections anormalement longue"),
+    }
+
     top_signals = sorted(signals.items(), key=lambda x: x[1], reverse=True)[:3]
-    top_str = ", ".join(f"{SIGNAL_LABELS.get(k, k)} ({v:.2f})" for k, v in top_signals)
+    signal_lines = []
+    for k, v in top_signals:
+        label, meaning = signal_descriptions.get(k, (k, k))
+        pct = int(v * 100)
+        signal_lines.append(f"- {label} : {pct}% de risque ({meaning})")
+    signal_context = "\n".join(signal_lines)
 
-    # Simpler prompt without JSON format requirement — more reliable across models
-    user_message = f"""Tu es un analyste fraude. En 2-3 phrases courtes en français, explique CONCRÈTEMENT pourquoi ce site est dangereux pour payer.
+    user_message = f"""Tu es un analyste fraude. En 2-3 phrases courtes en français, explique CONCRÈTEMENT pourquoi ce site est dangereux pour effectuer un paiement.
 
-URL : {url}
-Score de risque : {risk_score}/100
-Signaux principaux : {top_str}
+ATTENTION : les valeurs ci-dessous sont des SCORES DE RISQUE normalisés de 0% (aucun risque) à 100% (risque maximal). Ce ne sont PAS des valeurs brutes (pas des durées, pas des distances).
 
-Réponds uniquement avec le texte de l'explication, sans JSON, sans titre, sans bullet points."""
+URL analysée : {url}
+Score global : {risk_score}/100
+
+Signaux déclenchés (les plus élevés) :
+{signal_context}
+
+Interprète correctement ces scores et explique le danger en français simple, comme si tu prévenais un ami. Ne mentionne jamais de valeurs numériques brutes. Réponds uniquement avec le texte de l'explication, sans JSON, sans titre, sans bullet points."""
 
     payload = {
         "model": model,
